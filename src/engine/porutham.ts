@@ -582,3 +582,385 @@ export function evaluateNamePorutham(brideName: string, groomName: string): Name
     poruthamByNames,
   };
 }
+
+export interface PreMarriageParigaramStep {
+  id: string;
+  severity: 'mandatory_caution' | 'recommended' | 'auspicious';
+  appliesTo: 'bride' | 'groom' | 'both';
+  titleEn: string;
+  titleTa: string;
+  triggerEn: string;
+  triggerTa: string;
+  templeEn: string;
+  templeTa: string;
+  ritualEn: string;
+  ritualTa: string;
+  timingEn: string;
+  timingTa: string;
+  mantraEn: string;
+  mantraTa: string;
+  mapsQuery: string;
+}
+
+export function evaluatePreMarriageParigaram(
+  result: PoruthamResult,
+  brideChart?: CalculatedChart | null,
+  groomChart?: CalculatedChart | null
+): PreMarriageParigaramStep[] {
+  const steps: PreMarriageParigaramStep[] = [];
+
+  // 1. Chevvai Dosham (Kuja / Mangal Dosham)
+  const bChevvai = brideChart?.chevvaiDosham.hasDosham ?? false;
+  const gChevvai = groomChart?.chevvaiDosham.hasDosham ?? false;
+  if (!result.chevvaiCompatible || bChevvai || gChevvai) {
+    steps.push({
+      id: 'pari-chevvai',
+      severity: !result.chevvaiCompatible ? 'mandatory_caution' : 'recommended',
+      appliesTo: bChevvai && !gChevvai ? 'bride' : !bChevvai && gChevvai ? 'groom' : 'both',
+      titleEn: 'Chevvai Dosha Shanti & Angaraka Parigaram',
+      titleTa: 'செவ்வாய் தோஷ சாந்தி & அங்காரக பரிகாரம்',
+      triggerEn: !result.chevvaiCompatible
+        ? 'Chevvai Dosham imbalance between Bride and Groom charts (2nd, 4th, 7th, 8th, or 12th Mars placement).'
+        : 'Chevvai Dosham is mutually balanced, yet pre-marital Subramanya & Angaraka worship secures harmony.',
+      triggerTa: !result.chevvaiCompatible
+        ? 'மணமக்கள் ஜாதகத்தில் செவ்வாய் தோஷ வேறுபாடு (2, 4, 7, 8, 12-ம் இடம்) உள்ளது.'
+        : 'இரு ஜாதகத்திலும் செவ்வாய் தோஷம் சமமாக இருப்பினும் திருமணத்திற்கு முன் வழிபாடு நலம் தரும்.',
+      templeEn: 'Vaitheeswaran Koil (Vaitheeswaran & Selva Muthukumaraswamy) or Thiruchengode Murugan',
+      templeTa: 'வைத்தீஸ்வரன் கோயில் (அங்காரகன் & செல்வமுத்துக்குமாரசாமி) அல்லது திருச்செங்கோடு',
+      ritualEn: 'Perform Angaraka Abhishekam on Tuesday, offer red hibiscus & red tuvar dal (துவரம் பருப்பு) to needy, and conduct Chevvai Shanti Homam before Muhurtham.',
+      ritualTa: 'செவ்வாய்க்கிழமையில் அங்காரகருக்கு செவ்வரளி அர்ச்சனை, துவரம் பருப்பு தானம் மற்றும் திருமணத்திற்கு முன் செவ்வாய் சாந்தி ஹோமம் செய்யவும்.',
+      timingEn: '45 to 21 days before marriage on Shukla Paksha Tuesday',
+      timingTa: 'திருமணத்திற்கு 21–45 நாட்களுக்கு முன் வளர்பிறை செவ்வாய்க்கிழமை',
+      mantraEn: 'Om Bhoomiputraya Vidmahe Lohitangaya Dhimahi Tanno Bhaumaha Prachodayat (108x)',
+      mantraTa: 'ஓம் பூமிபுத்ராய வித்மஹே லோஹிதாங்காய தீமஹி தன்னோ பௌமஹ் ப்ரசோதயாத் (108 முறை)',
+      mapsQuery: 'Vaitheeswaran Koil Tamil Nadu',
+    });
+  }
+
+  // 2. Rahu-Ketu / Nagadosham
+  const bNaga = brideChart?.nagaDosham.hasDosham ?? false;
+  const gNaga = groomChart?.nagaDosham.hasDosham ?? false;
+  if (!result.nagaCompatible || bNaga || gNaga) {
+    steps.push({
+      id: 'pari-naga',
+      severity: !result.nagaCompatible ? 'mandatory_caution' : 'recommended',
+      appliesTo: bNaga && !gNaga ? 'bride' : !bNaga && gNaga ? 'groom' : 'both',
+      titleEn: 'Rahu–Ketu Sarpa Shanti & Nagadosha Parigaram',
+      titleTa: 'ராகு–கேது சர்ப்ப சாந்தி & நாகதோஷ பரிகாரம்',
+      triggerEn: !result.nagaCompatible
+        ? 'Rahu–Ketu axis difference detected in 1st, 2nd, 5th, 7th, or 8th house.'
+        : 'Rahu–Ketu nodal presence noted; Sarpa Shanti clears progeny & marital delays.',
+      triggerTa: !result.nagaCompatible
+        ? 'ஜாதகத்தில் 1, 2, 5, 7 அல்லது 8-ம் இடங்களில் ராகு–கேது நாகதோஷ நிலை உள்ளது.'
+        : 'இரு ஜாதக ராகு–கேது சமநிலைக்கும் சந்ததி நலனுக்கும் சர்ப்ப சாந்தி உகந்தது.',
+      templeEn: 'Sri Kalahasti Temple (AP) & Thirunageswaram Naganathaswamy (TN)',
+      templeTa: 'ஸ்ரீ காளஹஸ்தி திருத்தலம் & திருநாகேஸ்வரம் நாகநாதசுவாமி கோயில்',
+      ritualEn: 'Perform Rahu–Ketu Sarpa Dosha Pooja during Rahu Kalam, offer milk abhishekam to Nagaraja, and donate black gram (உளுந்து) & horse gram (கொள்ளு).',
+      ritualTa: 'ராகு காலத்தில் ஸ்ரீ காளஹஸ்தி அல்லது திருநாகேஸ்வரத்தில் பால் அபிஷேகம், சர்ப்ப சாந்தி பூஜை மற்றும் உளுந்து/கொள்ளு தானம் செய்யவும்.',
+      timingEn: 'Sunday or Tuesday Rahu Kalam (2–6 weeks before wedding)',
+      timingTa: 'திருமணத்திற்கு 2–6 வாரம் முன் ஞாயிறு அல்லது செவ்வாய் ராகு காலம்',
+      mantraEn: 'Om Bhram Bhreem Bhroum Sah Rahave Namah · Om Sram Sreem Sroum Sah Ketave Namah (108x)',
+      mantraTa: 'ஓம் ராகவே நமஹ · ஓம் கேதவே நமஹ (தினமும் 108 முறை பாராயணம்)',
+      mapsQuery: 'Thirunageswaram Rahu Temple Tamil Nadu',
+    });
+  }
+
+  // 3. Dasa Sandhi Caution
+  if (result.dasaSandhi.hasSandhi) {
+    steps.push({
+      id: 'pari-dasasandhi',
+      severity: 'mandatory_caution',
+      appliesTo: 'both',
+      titleEn: 'Dasa Sandhi Shanti & Navagraha Homam',
+      titleTa: 'தசா சந்தி சாந்தி & நவக்கிரக ஹோமம்',
+      triggerEn: result.dasaSandhi.noteEn,
+      triggerTa: result.dasaSandhi.noteTa,
+      templeEn: 'Suryanar Koil & Thirunallar Darbaranyeswarar Temple',
+      templeTa: 'சூரியனார் கோயில் & திருநள்ளாறு தர்ப்பாரண்யேஸ்வரர் ஆலயம்',
+      ritualEn: 'Jointly conduct Navagraha Shanti Homam + Mrityunjaya Japam for the transitioning Mahadasa lords before setting the final wedding date.',
+      ritualTa: 'மகாதிசை மாறும் கிரகங்களுக்கான நவக்கிரக சாந்தி ஹோமம் மற்றும் மிருத்யுஞ்சய ஜெபம் செய்து திருமண முகூர்த்தம் நிச்சயிக்கவும்.',
+      timingEn: 'Shukla Paksha Thursday or Sunday before engagement / Muhurtham',
+      timingTa: 'நிச்சயதார்த்தம் அல்லது முகூர்த்தத்திற்கு முன் வளர்பிறை வியாழன்/ஞாயிறு',
+      mantraEn: 'Om Tryambakam Yajamahe Sugandhim Pushtivardhanam (11 or 108x)',
+      mantraTa: 'ஓம் த்ர்யம்பகம் யஜாமஹே சுகந்திம் புஷ்டிவர்த்தனம் (11 அல்லது 108 முறை)',
+      mapsQuery: 'Thirunallar Saneeswaran Temple Tamil Nadu',
+    });
+  }
+
+  // 4. Rajju / Vedhai / Rasi / Ganam / Dinam mismatches
+  const rasiItem = result.items.find((i) => i.id === 'rasi');
+  const adhiItem = result.items.find((i) => i.id === 'rasi_adhipathi');
+  const dinamItem = result.items.find((i) => i.id === 'dinam');
+  const ganamItem = result.items.find((i) => i.id === 'ganam');
+
+  if (!result.rajjuSafe || !result.vedhaiSafe) {
+    steps.push({
+      id: 'pari-rajju-vedhai',
+      severity: 'mandatory_caution',
+      appliesTo: 'both',
+      titleEn: 'Rajju / Vedhai Vedic Scholar Audit & Swayamvara Parvati Homam',
+      titleTa: 'ரஜ்ஜு / வேதை தோஷ ஆய்வு & சுயம்வர பார்வதி ஹோமம்',
+      triggerEn: !result.rajjuSafe
+        ? `Same Rajju group (${result.rajjuGroupEn}) is a strict classical contraindication.`
+        : 'Mutual Vedhai star pair detected — examine Lagna, 7th Lord & Navamsa strength first.',
+      triggerTa: !result.rajjuSafe
+        ? `ஒரே ரஜ்ஜு (${result.rajjuGroupTa}) என்பது மரபுப்படி மிக முக்கியத் தடையாகும்.`
+        : 'வேதை நட்சத்திர இணை இருப்பதால் 7-ம் அதிபதி மற்றும் நவாம்ச பலத்தை முதலில் உறுதி செய்க.',
+      templeEn: 'Thirumanancheri Kalyanasundareswarar Temple & Kumbakonam Adi Kumbeswarar',
+      templeTa: 'திருமணஞ்சேரி கல்யாணசுந்தரேஸ்வரர் & கும்பகோணம் ஆதி கும்பேஸ்வரர்',
+      ritualEn: 'Consult a senior Jyotisha Acharya before proceeding; if elders verify overriding Lagna/7th strength, perform Uma Maheshwara & Ayushya Homam.',
+      ritualTa: 'மூத்த ஜோதிடரிடம் லக்ன-நவாம்ச பலம் பரிசீலித்து, ஒப்புதல் இருப்பின் உமாமகேஸ்வர & ஆயுஷ்ய ஹோமம் செய்யவும்.',
+      timingEn: 'Before formal engagement (Nischayathartham)',
+      timingTa: 'நிச்சயதார்த்தத்திற்கு முன்பாகவே',
+      mantraEn: 'Swayamvara Parvati Moola Mantram + Uma Maheshwara Slokam',
+      mantraTa: 'சுயம்வர பார்வதி மூல மந்திரம் + உமா மகேஸ்வர ஸ்தோத்திரம்',
+      mapsQuery: 'Thirumanancheri Temple Tamil Nadu',
+    });
+  } else if (
+    rasiItem?.status !== 'match' ||
+    adhiItem?.status === 'mismatch' ||
+    dinamItem?.status !== 'match' ||
+    ganamItem?.status === 'mismatch'
+  ) {
+    steps.push({
+      id: 'pari-star-rasi',
+      severity: 'recommended',
+      appliesTo: 'both',
+      titleEn: 'Rasi & Nakshatra Harmony (Thirumanancheri & Janma Star Pooja)',
+      titleTa: 'ராசி & நட்சத்திர ஒற்றுமைப் பரிகாரம் (திருமணஞ்சேரி வழிபாடு)',
+      triggerEn: 'Minor Porutham variance in Rasi, Rasi Adhipathi, Dinam, or Ganam compatibility.',
+      triggerTa: 'ராசி, ராசி அதிபதி, தினம் அல்லது கணப் பொருத்தத்தில் சிறிய வேறுபாடு உள்ளது.',
+      templeEn: 'Thirumanancheri Udvaha Nathar Temple (Mayiladuthurai)',
+      templeTa: 'திருமணஞ்சேரி கல்யாணசுந்தரேஸ்வரர் திருக்கோயில்',
+      ritualEn: 'Perform Archana on respective Janma Nakshatras, offer two garlands at Thirumanancheri, and wear blessed turmeric/kumkum.',
+      ritualTa: 'மணமக்கள் அவரவர் ஜென்ம நட்சத்திர நாளில் கோயில் அர்ச்சனையும், திருமணஞ்சேரியில் மாலை மாற்றும் பிரார்த்தனையும் செய்யவும்.',
+      timingEn: 'On Bride & Groom Janma Nakshatra days prior to wedding',
+      timingTa: 'திருமணத்திற்கு முன் அவரவர் ஜென்ம நட்சத்திர தினங்களில்',
+      mantraEn: 'Om Namah Shivaya · Tiruppugazh / Kalyana Ashtakam recitation',
+      mantraTa: 'ஓம் நமசிவாய · திருப்புகழ் & கல்யாண அஷ்டகம் பாராயணம்',
+      mapsQuery: 'Thirumanancheri Temple Mayiladuthurai',
+    });
+  }
+
+  // 5. Papasamyam Balance
+  if (result.papasamyam && !result.papasamyam.balanced) {
+    steps.push({
+      id: 'pari-papasamyam',
+      severity: 'recommended',
+      appliesTo: 'groom',
+      titleEn: 'Papasamyam Equalizer & Saturn Sesame Lamp Parigaram',
+      titleTa: 'பாப சாம்ய சமநிலை & சனி எள் தீப பரிகாரம்',
+      triggerEn: `Groom Papasamyam points (${result.papasamyam.groomPoints}) are lower than Bride (${result.papasamyam.bridePoints}).`,
+      triggerTa: `மணமகன் பாப புள்ளிகள் (${result.papasamyam.groomPoints}) மணமகளை (${result.papasamyam.bridePoints}) விடக் குறைவாக உள்ளன.`,
+      templeEn: 'Thirunallar Saneeswaran Sannidhi & Local Shiva-Parvati Temple',
+      templeTa: 'திருநள்ளாறு சனீஸ்வரன் சந்நிதி & உள்ளூர் சிவன் கோயில்',
+      ritualEn: 'Groom lights sesame oil (நல்லெண்ணெய்) lamps on 9 consecutive Saturdays and performs Vishnu Sahasranama Parayanam + Anna Danam.',
+      ritualTa: 'மணமகன் தொடர்ந்து 9 சனிக்கிழமைகளில் எள் தீபம் ஏற்றி, விஷ்ணு சஹஸ்ரநாம பாராயணம் மற்றும் அன்னதானம் செய்யவும்.',
+      timingEn: '9 Saturdays leading up to wedding week',
+      timingTa: 'திருமணத்திற்கு முந்தைய 9 சனிக்கிழமைகளில்',
+      mantraEn: 'Om Sham Shanicharaya Namah & Vishnu Sahasranamam',
+      mantraTa: 'ஓம் சம் சனீஸ்வராய நமஹ & விஷ்ணு சஹஸ்ரநாமம்',
+      mapsQuery: 'Thirunallar Saneeswaran Temple',
+    });
+  }
+
+  // 6. Universal Pre-Marriage Kula Deivam & Pillaiyar Blessing (Always included)
+  steps.push({
+    id: 'pari-kuladeivam',
+    severity: 'auspicious',
+    appliesTo: 'both',
+    titleEn: 'Kula Deivam Pongal, Pitru Tarpanam & Pillaiyar Sankalpa',
+    titleTa: 'குலதெய்வம் பொங்கல், முன்னோர் ஆசி & பிள்ளையார் சங்கல்பம்',
+    triggerEn: 'Essential Tamil traditional foundation before printing wedding invitations (Lagana Patrika).',
+    triggerTa: 'திருமணப் பத்திரிகை அச்சிடுவதற்கு முன் செய்ய வேண்டிய பாரம்பரியப் பூஜை.',
+    templeEn: 'Bride & Groom Family Kula Deivam Temples + Karpaga Vinayagar (Pillayarpatti)',
+    templeTa: 'மணமக்கள் குடும்ப குலதெய்வக் கோயில்கள் & பிள்ளையார்பட்டி கற்பக விநாயகர்',
+    ritualEn: 'Offer Pongal & Abhishekam at respective Kula Deivam shrines, receive elders’ Sumangali blessings, and keep the first invitation at Pillaiyar Sannidhi.',
+    ritualTa: 'இரு குடும்ப குலதெய்வக் கோயில்களில் பொங்கல் வைத்து வழிபட்டு, முதல் பத்திரிகையை விநாயகர் சந்நிதியில் வைத்து ஆசி பெறவும்.',
+    timingEn: 'Before Lagna Patrika printing & 7 days prior to marriage',
+    timingTa: 'முகூர்த்தக் கால் & பத்திரிகை வாசிப்பிற்கு முன்னதாக',
+    mantraEn: 'Om Gam Ganapataye Namah · Kula Deivam Family Invocation',
+    mantraTa: 'ஓம் கம் கணபதயே நமஹ · குலதெய்வ வழிபாடு',
+    mapsQuery: 'Pillayarpatti Karpaga Vinayagar Temple Tamil Nadu',
+  });
+
+  return steps;
+}
+
+export interface BestStarMatchItem {
+  candidateRasi: number;
+  candidateNakshatra: number;
+  starCount: number;
+  rasiCount: number;
+  score: number;
+  verdict: PoruthamResult['verdict'];
+  matchedMandatory: boolean;
+  rasiStatus: PoruthamItem['status'];
+  dinamOk: boolean;
+  ganamOk: boolean;
+  yoniOk: boolean;
+  mahendramOk: boolean;
+  streeOk: boolean;
+  reasonEn: string;
+  reasonTa: string;
+}
+
+export interface BestMatchPlanSummary {
+  role: 'bride_seeking_groom' | 'groom_seeking_bride';
+  subjectName: string;
+  subjectRasi: number;
+  subjectNakshatra: number;
+  topRasiIndices: number[];
+  topMatches: BestStarMatchItem[];
+  doshamGuidanceEn: string;
+  doshamGuidanceTa: string;
+}
+
+export function computeBestMatchesForPerson(params: {
+  role: 'bride_seeking_groom' | 'groom_seeking_bride';
+  subjectName: string;
+  subjectRasi: number;
+  subjectNakshatra: number;
+  subjectChart?: CalculatedChart | null;
+}): BestMatchPlanSummary {
+  const { role, subjectName, subjectRasi, subjectNakshatra, subjectChart } = params;
+  const seenPairs = new Set<string>();
+  const allMatches: BestStarMatchItem[] = [];
+
+  for (let star = 0; star < 27; star++) {
+    // Collect distinct Rasis this star spans across padas 1..4
+    const rasiSet = new Set<number>();
+    for (let pada = 1; pada <= 4; pada++) {
+      rasiSet.add(getNakshatraRasiIndex(star, pada));
+    }
+
+    for (const candRasi of rasiSet) {
+      const key = `${star}-${candRasi}`;
+      if (seenPairs.has(key)) continue;
+      seenPairs.add(key);
+
+      const res = evaluatePorutham(
+        role === 'bride_seeking_groom'
+          ? {
+              brideName: subjectName,
+              groomName: 'Match',
+              brideRasi: subjectRasi,
+              brideNakshatra: subjectNakshatra,
+              groomRasi: candRasi,
+              groomNakshatra: star,
+            }
+          : {
+              brideName: 'Match',
+              groomName: subjectName,
+              brideRasi: candRasi,
+              brideNakshatra: star,
+              groomRasi: subjectRasi,
+              groomNakshatra: subjectNakshatra,
+            }
+      );
+
+      // Strict classical filter: Rajju & Vedhai MUST be safe
+      if (!res.rajjuSafe || !res.vedhaiSafe) continue;
+
+      const dinamOk = res.items.find((i) => i.id === 'dinam')?.status === 'match';
+      const ganamOk = res.items.find((i) => i.id === 'ganam')?.status === 'match';
+      const yoniOk = res.items.find((i) => i.id === 'yoni')?.status === 'match';
+      const mahendramOk = res.items.find((i) => i.id === 'mahendram')?.status === 'match';
+      const streeOk = res.items.find((i) => i.id === 'stree_deerkham')?.status === 'match';
+      const rasiStatus = res.items.find((i) => i.id === 'rasi')?.status || 'partial';
+
+      const highlightsEn: string[] = [];
+      const highlightsTa: string[] = [];
+      if (dinamOk) { highlightsEn.push('Dinam'); highlightsTa.push('தினம்'); }
+      if (ganamOk) { highlightsEn.push('Ganam'); highlightsTa.push('கணம்'); }
+      if (rasiStatus === 'match') { highlightsEn.push('Rasi'); highlightsTa.push('ராசி'); }
+      if (mahendramOk) { highlightsEn.push('Mahendram'); highlightsTa.push('மகேந்திரம்'); }
+      if (streeOk) { highlightsEn.push('Stree Deerkham'); highlightsTa.push('ஸ்திரீ தீர்க்கம்'); }
+
+      allMatches.push({
+        candidateRasi: candRasi,
+        candidateNakshatra: star,
+        starCount: res.starCount,
+        rasiCount: res.rasiCount,
+        score: res.totalScore,
+        verdict: res.verdict,
+        matchedMandatory: true,
+        rasiStatus,
+        dinamOk,
+        ganamOk,
+        yoniOk,
+        mahendramOk,
+        streeOk,
+        reasonEn: `Rajju & Vedhai clear · ${highlightsEn.slice(0, 4).join(', ')}`,
+        reasonTa: `ரஜ்ஜு & வேதை சுத்தம் · ${highlightsTa.slice(0, 4).join(', ')}`,
+      });
+    }
+  }
+
+  // Sort best classical pairings: score desc, Rasi match, Dinam+Ganam, starCount > 13
+  allMatches.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const aBonuses =
+      (a.rasiStatus === 'match' ? 3 : 0) +
+      (a.dinamOk ? 2 : 0) +
+      (a.ganamOk ? 2 : 0) +
+      (a.yoniOk ? 1 : 0) +
+      (a.streeOk ? 1 : 0);
+    const bBonuses =
+      (b.rasiStatus === 'match' ? 3 : 0) +
+      (b.dinamOk ? 2 : 0) +
+      (b.ganamOk ? 2 : 0) +
+      (b.yoniOk ? 1 : 0) +
+      (b.streeOk ? 1 : 0);
+    if (bBonuses !== aBonuses) return bBonuses - aBonuses;
+    return b.starCount - a.starCount;
+  });
+
+  // Top distinct Rasis among top scoring matches
+  const rasiBestScore = new Map<number, number>();
+  for (const m of allMatches) {
+    const prev = rasiBestScore.get(m.candidateRasi) ?? 0;
+    const weighted = m.score + (m.rasiStatus === 'match' ? 1 : 0);
+    if (weighted > prev) rasiBestScore.set(m.candidateRasi, weighted);
+  }
+  const topRasiIndices = [...rasiBestScore.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([r]) => r);
+
+  const hasChevvai = subjectChart?.chevvaiDosham.hasDosham ?? false;
+  const hasNaga = subjectChart?.nagaDosham.hasDosham ?? false;
+  let doshamGuidanceEn =
+    'Standard Suddha Jathagam (non-Chevvai, non-Naga) matches align cleanly with these stars.';
+  let doshamGuidanceTa =
+    'சாதாரண சுத்த ஜாதகத்துடன் (தோஷமற்ற) இந்த ராசி–நட்சத்திரங்கள் மிகச் சிறப்பாகப் பொருந்தும்.';
+
+  if (hasChevvai && hasNaga) {
+    doshamGuidanceEn =
+      'Chart has Chevvai + Nagadosham: prefer partner stars above who also hold Chevvai & Rahu–Ketu balance.';
+    doshamGuidanceTa =
+      'செவ்வாய் & நாகதோஷம் உள்ளதால் மேற்கண்ட நட்சத்திரங்களில் சம தோஷ ஜாதகத்தைத் தேர்வு செய்க.';
+  } else if (hasChevvai) {
+    doshamGuidanceEn =
+      'Chart carries active Chevvai Dosham: prioritize partner stars above that also carry Chevvai Dosham or classical Jupiter cancellation.';
+    doshamGuidanceTa =
+      'செவ்வாய் தோஷம் உள்ளதால் மேற்கண்ட நட்சத்திரங்களில் சம செவ்வாய் தோஷ ஜாதகத்திற்கு முன்னுரிமை அளிக்கவும்.';
+  } else if (hasNaga) {
+    doshamGuidanceEn =
+      'Chart carries Rahu–Ketu presence: match with balanced Rahu–Ketu placement or perform Sri Kalahasti Shanti.';
+    doshamGuidanceTa =
+      'ராகு–கேது தோஷம் உள்ளதால் சம நாகதோஷ ஜாதகம் அல்லது ஸ்ரீ காளஹஸ்தி பரிகாரத்துடன் பொருத்தவும்.';
+  }
+
+  return {
+    role,
+    subjectName,
+    subjectRasi,
+    subjectNakshatra,
+    topRasiIndices,
+    topMatches: allMatches.slice(0, 8),
+    doshamGuidanceEn,
+    doshamGuidanceTa,
+  };
+}
+

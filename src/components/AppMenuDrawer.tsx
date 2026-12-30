@@ -64,8 +64,8 @@ export function AppMenuDrawer({ open, lang, clusters, onClose }: AppMenuDrawerPr
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {clusters.map((cluster) => (
-            <div key={cluster.key} className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9A6719]">
+            <div key={cluster.key} className="space-y-1.5">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8]">
                 {isTa ? cluster.titleTa : cluster.titleEn}
               </p>
               <div className="space-y-1">
@@ -77,9 +77,9 @@ export function AppMenuDrawer({ open, lang, clusters, onClose }: AppMenuDrawerPr
                       item.onSelect();
                       onClose();
                     }}
-                    className={`w-full min-h-[40px] px-3 rounded-lg text-left text-sm font-medium transition-colors ${
+                    className={`w-full min-h-[40px] px-3.5 rounded-full text-left text-sm font-medium transition-colors ${
                       item.active
-                        ? 'bg-[#9E2A2B] text-white'
+                        ? 'bg-[#E8F0FE] text-[#1967D2] font-semibold'
                         : 'text-[#1B1A17] hover:bg-[#EFECE4]'
                     }`}
                   >

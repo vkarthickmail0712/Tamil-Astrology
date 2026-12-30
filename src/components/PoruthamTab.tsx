@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Printer, Share2, Sparkles, Type } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Flame, MapPin, Printer, Share2, Sparkles, Stars, Type } from 'lucide-react';
 import { NAKSHATRAS, RASIS } from '../data/constants';
 import { calculateChart } from '../engine/ephemeris';
-import { evaluateNamePorutham, evaluatePorutham } from '../engine/porutham';
+import {
+  computeBestMatchesForPerson,
+  evaluateNamePorutham,
+  evaluatePorutham,
+  evaluatePreMarriageParigaram,
+} from '../engine/porutham';
 import { PoruthamFlowChart } from './AstroFlowChart';
 import { SouthIndianChart } from './SouthIndianChart';
 import type { AyanamsaSystem, BirthProfile, Language } from '../types/astro';
@@ -35,6 +40,7 @@ export function PoruthamTab({ lang, profiles, ayanamsa }: PoruthamTabProps) {
   const [aiReading, setAiReading] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [bestMatchSide, setBestMatchSide] = useState<'both' | 'bride' | 'groom'>('both');
 
   const swapCouple = () => {
     if (inputMode === 'profile') {
@@ -140,6 +146,57 @@ export function PoruthamTab({ lang, profiles, ayanamsa }: PoruthamTabProps) {
     brideGothram,
     groomGothram,
   ]);
+
+  const preMarriageParigarams = useMemo(
+    () => evaluatePreMarriageParigaram(result, coupleCharts?.bride ?? null, coupleCharts?.groom ?? null),
+    [result, coupleCharts]
+  );
+
+  const bestForBride = useMemo(
+    () =>
+      computeBestMatchesForPerson({
+        role: 'bride_seeking_groom',
+        subjectName: result.brideName,
+        subjectRasi: result.brideRasi,
+        subjectNakshatra: result.brideNakshatra,
+        subjectChart: coupleCharts?.bride ?? null,
+      }),
+    [result.brideName, result.brideRasi, result.brideNakshatra, coupleCharts]
+  );
+
+  const bestForGroom = useMemo(
+    () =>
+      computeBestMatchesForPerson({
+        role: 'groom_seeking_bride',
+        subjectName: result.groomName,
+        subjectRasi: result.groomRasi,
+        subjectNakshatra: result.groomNakshatra,
+        subjectChart: coupleCharts?.groom ?? null,
+      }),
+    [result.groomName, result.groomRasi, result.groomNakshatra, coupleCharts]
+  );
+
+  const applyRecommendedPartner = (
+    role: 'bride_seeking_groom' | 'groom_seeking_bride',
+    candRasi: number,
+    candStar: number
+  ) => {
+    setInputMode('star');
+    setBrideName(result.brideName);
+    setGroomName(result.groomName);
+    if (role === 'bride_seeking_groom') {
+      setBrideRasi(result.brideRasi);
+      setBrideStar(result.brideNakshatra);
+      setGroomRasi(candRasi);
+      setGroomStar(candStar);
+    } else {
+      setGroomRasi(result.groomRasi);
+      setGroomStar(result.groomNakshatra);
+      setBrideRasi(candRasi);
+      setBrideStar(candStar);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const verdictColor =
     result.verdict === 'uthamam'
@@ -745,6 +802,282 @@ export function PoruthamTab({ lang, profiles, ayanamsa }: PoruthamTabProps) {
           }
         />
       </section>
+
+      {/* Pre-Marriage Parigaram & Temple Action Checklist */}
+      <section
+        id="porutham-premarriage-parigaram"
+        className="bg-white border border-[#DADCE0] rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_1px_2px_rgba(60,64,67,0.08)]"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8EAED] pb-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8]">
+              <Flame className="w-3.5 h-3.5" />
+              {lang === 'ta' ? 'திருமணத்திற்கு முன் செய்ய வேண்டிய பரிகாரங்கள்' : 'Pre-Marriage Parigaram & Sankalpa Checklist'}
+            </span>
+            <h3 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#1B1A17]">
+              {lang === 'ta'
+                ? 'திருமணத் தடை நீக்கும் தோஷ பரிகாரங்கள் & கோயில் வழிபாடு'
+                : 'Required Parigaram Before Marriage (Temple, Homam & Timing)'}
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm text-[#5C5850]">
+              {lang === 'ta'
+                ? `${result.brideName} × ${result.groomName} பொருத்தம் மற்றும் தோஷ நிலைக்கேற்ப முன்கூட்டியே செய்ய வேண்டிய பரிகார வழிகாட்டி.`
+                : `Tailored pre-wedding remedies for ${result.brideName} × ${result.groomName} based on 10-Porutham, Chevvai, Rahu–Ketu, Dasa Sandhi & Papasamyam results.`}
+            </p>
+          </div>
+          <span className="self-start sm:self-center px-3 py-1.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold whitespace-nowrap">
+            {lang === 'ta' ? `${preMarriageParigarams.length} வழிகாட்டுதல்` : `${preMarriageParigarams.length} Action Steps`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {preMarriageParigarams.map((step) => {
+            const badgeStyle =
+              step.severity === 'mandatory_caution'
+                ? 'bg-[#FCE8E6] text-[#C5221F] border-[#FAD2CF]'
+                : step.severity === 'recommended'
+                ? 'bg-[#FEF7E0] text-[#B06000] border-[#FEEFC3]'
+                : 'bg-[#E6F4EA] text-[#137333] border-[#CEEAD6]';
+            const badgeText =
+              step.severity === 'mandatory_caution'
+                ? lang === 'ta'
+                  ? 'முக்கிய பரிகாரம்'
+                  : 'Priority Before Wedding'
+                : step.severity === 'recommended'
+                ? lang === 'ta'
+                  ? 'பரிந்துரைக்கப்படும் சாந்தி'
+                  : 'Recommended Shanti'
+                : lang === 'ta'
+                ? 'மங்கள வழிபாடு'
+                : 'Auspicious Sankalpa';
+            const appliesText =
+              step.appliesTo === 'bride'
+                ? lang === 'ta'
+                  ? 'மணமகள்'
+                  : 'Bride'
+                : step.appliesTo === 'groom'
+                ? lang === 'ta'
+                  ? 'மணமகன்'
+                  : 'Groom'
+                : lang === 'ta'
+                ? 'மணமக்கள் இருவரும்'
+                : 'Both Couple';
+
+            return (
+              <div
+                key={step.id}
+                className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-4 sm:p-5 flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}>
+                      {badgeText}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#DADCE0] text-[11px] font-medium text-[#3C4043]">
+                      {appliesText}
+                    </span>
+                  </div>
+                  <h4 className="font-display text-base sm:text-lg font-semibold text-[#1B1A17]">
+                    {lang === 'ta' ? step.titleTa : step.titleEn}
+                  </h4>
+                  <p className="text-xs text-[#5C5850]">
+                    <span className="font-semibold text-[#1B1A17]">{lang === 'ta' ? 'காரணம்: ' : 'Why: '}</span>
+                    {lang === 'ta' ? step.triggerTa : step.triggerEn}
+                  </p>
+                  <div className="rounded-lg bg-white border border-[#E8EAED] p-3 space-y-1.5 text-xs">
+                    <p className="text-[#1B1A17]">
+                      <span className="font-semibold text-[#1967D2]">{lang === 'ta' ? 'திருத்தலம்: ' : 'Temple: '}</span>
+                      {lang === 'ta' ? step.templeTa : step.templeEn}
+                    </p>
+                    <p className="text-[#3C4043] leading-relaxed">
+                      <span className="font-semibold text-[#1B1A17]">{lang === 'ta' ? 'செய்முறை: ' : 'Ritual: '}</span>
+                      {lang === 'ta' ? step.ritualTa : step.ritualEn}
+                    </p>
+                    <p className="text-[#5C5850]">
+                      <span className="font-semibold text-[#1B1A17]">{lang === 'ta' ? 'நல்ல நேரம்: ' : 'When: '}</span>
+                      {lang === 'ta' ? step.timingTa : step.timingEn}
+                    </p>
+                    <p className="text-[11px] font-mono text-[#137333] pt-1 border-t border-[#F1F3F4]">
+                      {lang === 'ta' ? step.mantraTa : step.mantraEn}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end no-print">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(step.mapsQuery)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#DADCE0] hover:bg-[#E8F0FE] hover:text-[#1967D2] text-xs font-semibold text-[#3C4043] transition-colors"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#1A73E8]" />
+                    {lang === 'ta' ? 'கோயில் வழி (Maps)' : 'Temple Directions'}
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Best Matching Rasi & Star Jathagam Plan for Both Bride & Groom */}
+      <section
+        id="porutham-best-matches"
+        className="bg-white border border-[#DADCE0] rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_1px_2px_rgba(60,64,67,0.08)]"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E8EAED] pb-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8]">
+              <Stars className="w-3.5 h-3.5" />
+              {lang === 'ta' ? 'சிறந்த ராசி & நட்சத்திர பொருத்தப் பட்டியல்' : 'Best Matching Rasi & Star Jathagam Plan'}
+            </span>
+            <h3 className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#1B1A17]">
+              {lang === 'ta'
+                ? 'மணமகள் & மணமகன் இருவருக்கும் பொருந்தும் சிறந்த ராசி, நட்சத்திர ஜாதகம்'
+                : 'Best Matching Rasi & Star Jathagam (For Both Bride & Groom)'}
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm text-[#5C5850]">
+              {lang === 'ta'
+                ? 'ரஜ்ஜு & வேதை முழுமையாகச் சுத்தமான, அதிக பொருத்த மதிப்பெண் கொண்ட ராசி-நட்சத்திர இணைகள். ஒன்றைக் கிளிக் செய்து உடனே சோதிக்கலாம்.'
+                : 'All combinations strictly filter out Rajju & Vedhai mismatches first and rank compatible Rasis & Nakshatras. Tap any card to load and verify it.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F1F3F4] border border-[#DADCE0] self-start lg:self-center no-print">
+            {(
+              [
+                { id: 'both', en: 'Both Side-by-Side', ta: 'இருவருக்கும்' },
+                { id: 'bride', en: `For ${result.brideName}`, ta: `${result.brideName} (பெண்)` },
+                { id: 'groom', en: `For ${result.groomName}`, ta: `${result.groomName} (ஆண்)` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setBestMatchSide(tab.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                  bestMatchSide === tab.id
+                    ? 'bg-[#1A73E8] text-white'
+                    : 'text-[#3C4043] hover:bg-white'
+                }`}
+              >
+                {lang === 'ta' ? tab.ta : tab.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={`grid grid-cols-1 ${bestMatchSide === 'both' ? 'lg:grid-cols-2' : ''} gap-6`}>
+          {(bestMatchSide === 'both' || bestMatchSide === 'bride') && (
+            <BestMatchColumn
+              plan={bestForBride}
+              lang={lang}
+              accent="bride"
+              onApplyMatch={(rasiIdx, starIdx) => applyRecommendedPartner('bride_seeking_groom', rasiIdx, starIdx)}
+            />
+          )}
+          {(bestMatchSide === 'both' || bestMatchSide === 'groom') && (
+            <BestMatchColumn
+              plan={bestForGroom}
+              lang={lang}
+              accent="groom"
+              onApplyMatch={(rasiIdx, starIdx) => applyRecommendedPartner('groom_seeking_bride', rasiIdx, starIdx)}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function BestMatchColumn({
+  plan,
+  lang,
+  accent,
+  onApplyMatch,
+}: {
+  plan: ReturnType<typeof computeBestMatchesForPerson>;
+  lang: Language;
+  accent: 'bride' | 'groom';
+  onApplyMatch: (rasiIndex: number, starIndex: number) => void;
+}) {
+  const isBride = accent === 'bride';
+  return (
+    <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E8EAED] pb-3">
+        <div>
+          <span
+            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+              isBride ? 'bg-[#FCE8E6] text-[#C5221F]' : 'bg-[#E8F0FE] text-[#1967D2]'
+            }`}
+          >
+            {isBride
+              ? lang === 'ta'
+                ? 'மணமகளுக்குப் பொருந்தும் வரன்'
+                : 'Best Groom Stars for Bride'
+              : lang === 'ta'
+              ? 'மணமகனுக்குப் பொருந்தும் வரன்'
+              : 'Best Bride Stars for Groom'}
+          </span>
+          <h4 className="mt-1.5 font-display text-lg font-semibold text-[#1B1A17]">
+            {plan.subjectName} — {lang === 'ta' ? RASIS[plan.subjectRasi].ta : RASIS[plan.subjectRasi].en} (
+            {lang === 'ta' ? NAKSHATRAS[plan.subjectNakshatra].ta : NAKSHATRAS[plan.subjectNakshatra].en})
+          </h4>
+        </div>
+      </div>
+
+      {/* Top Rasis Chip Strip */}
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5C5850]">
+          {lang === 'ta' ? 'மிகச் சிறந்த பொருத்த ராசிகள்' : 'Top Compatible Partner Rasis'}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {plan.topRasiIndices.map((rIdx) => (
+            <span
+              key={rIdx}
+              className="px-2.5 py-1 rounded-full bg-white border border-[#DADCE0] text-xs font-semibold text-[#1967D2]"
+            >
+              {lang === 'ta' ? RASIS[rIdx].ta : `${RASIS[rIdx].sanskrit} (${RASIS[rIdx].en})`}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Dosham Jathagam Suitability Banner */}
+      <div className="rounded-lg bg-[#E8F0FE] border border-[#D2E3FC] px-3 py-2.5 text-xs text-[#174EA6] leading-relaxed">
+        <span className="font-semibold">{lang === 'ta' ? 'ஜாதகத் தகுதி: ' : 'Jathagam Plan: '}</span>
+        {lang === 'ta' ? plan.doshamGuidanceTa : plan.doshamGuidanceEn}
+      </div>
+
+      {/* Top 8 Best Matching Rasi + Star Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {plan.topMatches.map((m) => (
+          <button
+            key={`${m.candidateNakshatra}-${m.candidateRasi}`}
+            type="button"
+            onClick={() => onApplyMatch(m.candidateRasi, m.candidateNakshatra)}
+            className="text-left rounded-xl border border-[#DADCE0] bg-white hover:border-[#1A73E8] hover:bg-[#F8FBFF] p-3 transition-colors group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#1B1A17] group-hover:text-[#1967D2]">
+                {lang === 'ta' ? NAKSHATRAS[m.candidateNakshatra].ta : NAKSHATRAS[m.candidateNakshatra].en}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] text-[11px] font-mono font-semibold">
+                {m.score}/10
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] font-medium text-[#5C5850]">
+              {lang === 'ta'
+                ? `${RASIS[m.candidateRasi].ta} ராசி · வீடு ${m.rasiCount}`
+                : `${RASIS[m.candidateRasi].sanskrit} (${RASIS[m.candidateRasi].en}) · House ${m.rasiCount}`}
+            </p>
+            <p className="mt-1.5 text-[11px] text-[#3C4043] inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3 text-[#137333] shrink-0" />
+              <span className="line-clamp-1">{lang === 'ta' ? m.reasonTa : m.reasonEn}</span>
+            </p>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

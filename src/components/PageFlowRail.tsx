@@ -37,8 +37,8 @@ export function PageFlowRail({
       >
         <div className="sticky top-28 bg-white border border-[#E6E1D7] rounded-2xl p-5 space-y-4">
           <div className="border-b border-[#EFECE4] pb-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9A6719]">
-              {isTa ? 'செயல்முறை வழிகாட்டி' : 'Workflow Guide'}
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1A73E8]">
+              {isTa ? 'கற்றல் & செயல்முறை பாதை' : 'Learning Path'}
             </p>
             <h3 className="mt-0.5 font-display text-base font-semibold text-[#1B1A17]">
               {isTa ? titleTa : titleEn}
@@ -58,7 +58,7 @@ export function PageFlowRail({
                   {!isLast && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-[11px] top-6 bottom-0 w-px bg-[#D3CCBE]"
+                      className="absolute left-[11px] top-6 bottom-0 w-px bg-[#DADCE0]"
                     />
                   )}
 
@@ -66,11 +66,11 @@ export function PageFlowRail({
                   <span
                     className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
                       isFirst
-                        ? 'bg-[#1F6B48] border-[#1F6B48] text-white'
+                        ? 'bg-[#1E8E3E] border-[#1E8E3E] text-white'
                         : isLast
-                        ? 'bg-[#9E2A2B] border-[#9E2A2B] text-white'
+                        ? 'bg-[#1A73E8] border-[#1A73E8] text-white'
                         : active
-                        ? 'bg-[#1B1A17] border-[#1B1A17] text-white'
+                        ? 'bg-[#1A73E8] border-[#1A73E8] text-white'
                         : 'bg-[#FAF9F6] border-[#D3CCBE] text-[#7B766C]'
                     }`}
                   >
@@ -95,20 +95,20 @@ export function PageFlowRail({
                     <p
                       className={`text-xs font-semibold leading-tight ${
                         active
-                          ? 'text-[#1B1A17]'
+                          ? 'text-[#1A73E8]'
                           : clickable
-                          ? 'text-[#5C5850] group-hover:text-[#9E2A2B]'
+                          ? 'text-[#5C5850] group-hover:text-[#1A73E8]'
                           : 'text-[#5C5850]'
                       }`}
                     >
                       {isFirst && (
-                        <span className="mr-1 text-[10px] font-mono text-[#1F6B48]">
+                        <span className="mr-1 text-[10px] font-mono text-[#1E8E3E]">
                           {isTa ? 'தொடக்கம் ·' : 'START ·'}
                         </span>
                       )}
                       {isLast && (
-                        <span className="mr-1 text-[10px] font-mono text-[#9E2A2B]">
-                          {isTa ? 'முடிவு ·' : 'END ·'}
+                        <span className="mr-1 text-[10px] font-mono text-[#1A73E8]">
+                          {isTa ? 'முடிவு ·' : 'FINISH ·'}
                         </span>
                       )}
                       {isTa ? step.labelTa : step.labelEn}
@@ -125,9 +125,9 @@ export function PageFlowRail({
       </aside>
 
       {/* Tablet & Mobile Horizontal Start-to-End Strip */}
-      <div className="xl:hidden bg-white border border-[#E6E1D7] rounded-xl px-4 py-3 mb-5 overflow-x-auto no-scrollbar no-print">
+      <div className="xl:hidden bg-white border border-[#E6E1D7] rounded-2xl px-4 py-3 mb-5 overflow-x-auto no-scrollbar no-print">
         <div className="flex items-center gap-2 min-w-max">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9A6719] mr-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#1A73E8] mr-1">
             {isTa ? titleTa : titleEn}:
           </span>
           {steps.map((step, idx) => {
@@ -140,20 +140,20 @@ export function PageFlowRail({
                   type="button"
                   disabled={!step.onClick}
                   onClick={step.onClick}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors ${
                     isFirst
-                      ? 'bg-[#1F6B48]/12 text-[#1F6B48] font-semibold'
+                      ? 'bg-[#E6F4EA] text-[#137333] font-semibold'
                       : isLast
-                      ? 'bg-[#9E2A2B]/12 text-[#9E2A2B] font-semibold'
+                      ? 'bg-[#E8F0FE] text-[#1967D2] font-semibold'
                       : active
-                      ? 'bg-[#1B1A17] text-white'
+                      ? 'bg-[#1A73E8] text-white'
                       : 'bg-[#FAF9F6] text-[#5C5850] border border-[#E6E1D7]'
                   }`}
                 >
-                  {isFirst ? (isTa ? 'தொடக்கம்: ' : 'Start: ') : isLast ? (isTa ? 'முடிவு: ' : 'End: ') : ''}
+                  {isFirst ? (isTa ? 'தொடக்கம்: ' : 'Start: ') : isLast ? (isTa ? 'முடிவு: ' : 'Finish: ') : ''}
                   {isTa ? step.labelTa : step.labelEn}
                 </button>
-                {!isLast && <span className="text-[#D3CCBE] text-xs">→</span>}
+                {!isLast && <span className="text-[#DADCE0] text-xs">→</span>}
               </div>
             );
           })}

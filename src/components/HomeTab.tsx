@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   Briefcase,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  Download,
   ExternalLink,
   FileText,
   FileUp,
@@ -37,6 +41,7 @@ import {
 } from '../engine/panchangam';
 import { AstroVisualCharts } from './AstroVisualCharts';
 import type { JathagamModalMode } from './JathagamModal';
+import { PlanetaryTransitVideoStudio } from './PlanetaryTransitVideoStudio';
 import { ProAstroMatrices } from './ProAstroMatrices';
 import { SolarSystemExplorer } from './SolarSystemExplorer';
 import type { AppTab, BirthProfile, CalculatedChart, Language } from '../types/astro';
@@ -104,6 +109,36 @@ export function HomeTab({
   }, [activeChart.profile.id, activeChart.moonRasiIndex]);
   const [palanHorizon, setPalanHorizon] = useState<'daily' | 'weekly' | 'monthly' | 'newyear' | 'guru' | 'sani' | 'rahu'>('daily');
   const [transitFilter, setTransitFilter] = useState<'all' | 'jupiter' | 'saturn' | 'rahu_ketu' | 'eclipse'>('all');
+  const [homeQrTarget, setHomeQrTarget] = useState<'live' | 'shared'>('live');
+  const [homeQrDataUrl, setHomeQrDataUrl] = useState<string>('');
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const appAccessUrl = useMemo(() => {
+    if (homeQrTarget === 'shared') {
+      return 'https://ais-pre-7gxcwiar5cffmlzzl26xzh-1053759561613.asia-northeast1.run.app';
+    }
+    return typeof window !== 'undefined'
+      ? window.location.origin + window.location.pathname
+      : 'https://ais-pre-7gxcwiar5cffmlzzl26xzh-1053759561613.asia-northeast1.run.app';
+  }, [homeQrTarget]);
+
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(appAccessUrl, {
+      width: 220,
+      margin: 2,
+      color: { dark: '#202124', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (!cancelled) setHomeQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setHomeQrDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appAccessUrl]);
 
   const panchangam = useMemo(
     () =>
@@ -686,6 +721,13 @@ export function HomeTab({
         compact
       />
 
+      {/* Animated Planetary Transitions (Peyarchi) Explainer Video Studio */}
+      <PlanetaryTransitVideoStudio
+        chart={activeChart}
+        lang={lang}
+        onOpenParigaram={onOpenParigaram}
+      />
+
       {/* Rasi Palan Hub */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -836,41 +878,118 @@ export function HomeTab({
         </div>
       </section>
 
-      {/* Stage 7: Direct Consultation Mail, Social Handles & QR Desk Callout */}
-      {onOpenContact && (
-        <section className="bg-white border border-[#E6E1D7] rounded-3xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-[11px] font-mono font-semibold text-[#1F6B48]">
-              {lang === 'ta' ? 'படி 07 · நேரடி ஆலோசனை & QR தொடர்பு' : 'STEP 07 · DIRECT CONSULTATION, MAIL & QR DESK'}
-            </p>
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1B1A17]">
-              {lang === 'ta'
-                ? 'நேரடி மின்னஞ்சல், WhatsApp, சமூக ஊடகம் & QR கேள்வி அனுப்புதல்'
-                : 'Send Direct Email, Social Query, or Scan QR Code'}
-            </h2>
-            <p className="text-xs text-[#5C5850]">
-              vkarthickmail0712@gmail.com · support@velayuthamastro.in · @velayuthamastro
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+      {/* Stage 7: Scan QR Code to Access App URL + Direct Mail & Social */}
+      <section className="bg-white border border-[#E6E1D7] rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-3 flex-1 min-w-0">
+          <p className="text-[11px] font-mono font-semibold text-[#1A73E8]">
+            {lang === 'ta' ? 'படி 07 · QR குறியீடு மூலம் நேரடி அணுகல் & தொடர்பு' : 'STEP 07 · SCAN QR FOR INSTANT MOBILE ACCESS & SUPPORT'}
+          </p>
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1B1A17]">
+            {lang === 'ta'
+              ? 'பயன்பாட்டு இணைப்பு QR குறியீடு & நேரடி ஆலோசனை'
+              : 'Scan QR Code to Open App URL on Any Phone'}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#5C5850] leading-relaxed">
+            {lang === 'ta'
+              ? 'உங்கள் மொபைல் கேமரா மூலம் கீழேயுள்ள QR குறியீட்டை ஸ்கேன் செய்து வேலாயுதம் ஆஸ்ட்ரோ இணையதளத்தை உடனே திறக்கலாம்.'
+              : 'Point any smartphone camera at this QR code to open Velayutham Astro instantly on mobile or share your chart consultation access.'}
+          </p>
+
+          {/* Toggle Live URL vs Shared Public URL */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={onOpenContact}
-              className="min-h-[42px] px-5 rounded-full bg-[#1B1A17] hover:bg-[#33312C] text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
+              onClick={() => setHomeQrTarget('live')}
+              className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
+                homeQrTarget === 'live'
+                  ? 'bg-[#E8F0FE] border-[#1A73E8] text-[#1967D2]'
+                  : 'bg-[#FAF9F6] border-[#D3CCBE] text-[#5C5850]'
+              }`}
             >
-              <QrCode className="w-4 h-4 text-[#F3D79B]" />
-              {lang === 'ta' ? 'மின்னஞ்சல் & QR பக்கம் திற' : 'Open Mail, Social & QR Hub'}
+              {lang === 'ta' ? 'தற்போதைய URL QR' : 'Current Live URL'}
             </button>
+            <button
+              type="button"
+              onClick={() => setHomeQrTarget('shared')}
+              className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
+                homeQrTarget === 'shared'
+                  ? 'bg-[#E8F0FE] border-[#1A73E8] text-[#1967D2]'
+                  : 'bg-[#FAF9F6] border-[#D3CCBE] text-[#5C5850]'
+              }`}
+            >
+              {lang === 'ta' ? 'பகிர்வு URL QR' : 'Shared App URL'}
+            </button>
+          </div>
+
+          <p className="text-[11px] font-mono text-[#5C5850] bg-[#FAF9F6] border border-[#E6E1D7] rounded-xl px-3 py-2 truncate">
+            {appAccessUrl}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(appAccessUrl);
+                setCopiedUrl(true);
+                setTimeout(() => setCopiedUrl(false), 1800);
+              }}
+              className="min-h-[40px] px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedUrl ? (lang === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'URL Copied!') : (lang === 'ta' ? 'URL நகலெடு' : 'Copy App URL')}
+            </button>
+
+            {homeQrDataUrl && (
+              <a
+                href={homeQrDataUrl}
+                download="Velayutham_Astro_App_QR.png"
+                className="min-h-[40px] px-4 rounded-full border border-[#D3CCBE] bg-[#FAF9F6] hover:bg-[#F3F0EA] text-xs font-semibold text-[#1B1A17] inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-[#1A73E8]" />
+                {lang === 'ta' ? 'QR PNG சேமி' : 'Download QR'}
+              </a>
+            )}
+
             <a
               href={`mailto:vkarthickmail0712@gmail.com?subject=${encodeURIComponent(`Jathagam Consultation: ${activeChart.profile.name}`)}`}
-              className="min-h-[42px] px-4 rounded-full border border-[#D3CCBE] bg-[#FAF9F6] hover:bg-[#F3F0EA] text-xs font-semibold text-[#1B1A17] inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[40px] px-4 rounded-full border border-[#D3CCBE] bg-[#FAF9F6] hover:bg-[#F3F0EA] text-xs font-semibold text-[#1B1A17] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Mail className="w-3.5 h-3.5 text-[#9E2A2B]" />
+              <Mail className="w-3.5 h-3.5 text-[#1A73E8]" />
               {lang === 'ta' ? 'நேரடி Email' : 'Direct Email'}
             </a>
+
+            {onOpenContact && (
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="min-h-[40px] px-4 rounded-full bg-[#E8F0FE] text-[#1967D2] hover:bg-[#D2E3FC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                {lang === 'ta' ? 'தொடர்பு மையம் →' : 'Contact & Social Hub →'}
+              </button>
+            )}
           </div>
-        </section>
-      )}
+        </div>
+
+        {/* Scannable Home Page QR Box */}
+        <div className="shrink-0 flex flex-col items-center gap-2 p-4 rounded-2xl bg-[#FAF9F6] border border-[#E6E1D7] self-center lg:self-auto">
+          {homeQrDataUrl ? (
+            <img
+              src={homeQrDataUrl}
+              alt="QR code to open Velayutham Astro App URL"
+              data-testid="home-url-qr"
+              className="w-40 h-40 rounded-xl border border-[#DADCE0] bg-white p-1.5"
+            />
+          ) : (
+            <div className="w-40 h-40 rounded-xl border border-[#DADCE0] bg-white flex items-center justify-center text-xs text-[#5C5850]">
+              QR Loading...
+            </div>
+          )}
+          <span className="text-[11px] font-semibold text-[#1B1A17]">
+            {lang === 'ta' ? 'மொபைலில் திறக்க ஸ்கேன் செய்க' : 'Scan to Open App URL'}
+          </span>
+        </div>
+      </section>
     </div>
   );
 }

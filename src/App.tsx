@@ -324,6 +324,8 @@ export default function App() {
           { id: 'groom', labelEn: 'Groom Star / Chart', labelTa: 'மணமகன் நட்சத்திரம்', hintEn: 'Select profile or star', hintTa: 'ஜாதகம் / நட்சத்திரம்', onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
           { id: 'score', labelEn: '10-Porutham Check', labelTa: '10 பொருத்தக் கணிப்பு', hintEn: 'Strict Bride → Groom count', hintTa: 'பெண் → ஆண் எண்ணிக்கை', onClick: () => window.scrollTo({ top: 380, behavior: 'smooth' }) },
           { id: 'dosham', labelEn: 'Rajju, Gothram & Dosham', labelTa: 'ரஜ்ஜு, கோத்திரம் & தோஷம்', hintEn: 'Chevvai, Naga & Dasa Sandhi', hintTa: 'செவ்வாய், நாக, தசா சந்தி', onClick: () => window.scrollTo({ top: 680, behavior: 'smooth' }) },
+          { id: 'parigaram', labelEn: 'Pre-Marriage Parigaram', labelTa: 'திருமண முன் பரிகாரம்', hintEn: 'Temples, Homam & timings', hintTa: 'கோயில், ஹோமம் & நேரம்', onClick: () => document.getElementById('porutham-premarriage-parigaram')?.scrollIntoView({ behavior: 'smooth' }) },
+          { id: 'best-stars', labelEn: 'Best Rasi & Star Plan', labelTa: 'சிறந்த ராசி & நட்சத்திரம்', hintEn: 'Top matches for Bride & Groom', hintTa: 'பெண் / ஆண் சிறந்த வரன்', onClick: () => document.getElementById('porutham-best-matches')?.scrollIntoView({ behavior: 'smooth' }) },
           { id: 'verdict', labelEn: 'Verdict & Share PDF', labelTa: 'முடிவு & பகிர்வு', hintEn: 'Uthamam / Madhyamam / Print', hintTa: 'உத்தமம் / மத்திமம் / அச்சு', onClick: () => window.print() },
         ],
       };
@@ -385,22 +387,23 @@ export default function App() {
             </button>
           </div>
 
-          {/* Zone 2: 5 concise single-line primary cluster links (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#5C5850]" aria-label="Primary navigation">
-            {NAV_ITEMS.map(({ key }) => {
+          {/* Zone 2: Google Learning Style Pill Navigation (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-1.5 text-sm font-medium text-[#5F6368]" aria-label="Primary navigation">
+            {NAV_ITEMS.map(({ key, Icon }) => {
               const active = activeTab === key;
               return (
                 <button
                   type="button"
                   key={key}
                   onClick={() => handleTabChange(key)}
-                  className={`py-1.5 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                  className={`px-3.5 py-2 rounded-full whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
                     active
-                      ? 'text-[#1B1A17] border-[#9E2A2B]'
-                      : 'border-transparent hover:text-[#1B1A17]'
+                      ? 'bg-[#E8F0FE] text-[#1967D2] font-semibold'
+                      : 'text-[#5F6368] hover:text-[#202124] hover:bg-[#F1F3F4]'
                   }`}
                 >
-                  {NAV_LABELS[key][lang]}
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={active ? 2.2 : 1.8} />
+                  <span>{NAV_LABELS[key][lang]}</span>
                 </button>
               );
             })}
@@ -443,16 +446,16 @@ export default function App() {
                   ? lang === 'ta' ? 'இரவு' : 'Dark'
                   : theme === 'parchment'
                   ? lang === 'ta' ? 'ஓலை' : 'Warm'
-                  : lang === 'ta' ? 'ஒளி' : 'Light'}
+                  : lang === 'ta' ? 'கற்றல்' : 'Google'}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Universal Clustered Sub-Navigation Strip (all viewports) */}
-        <div className="border-t border-[#EFECE4] bg-white/80">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9A6719] whitespace-nowrap shrink-0 pr-2 border-r border-[#E6E1D7]">
+        {/* Universal Google Learning Sub-Navigation Strip (all viewports) */}
+        <div className="border-t border-[#E8EAED] bg-[#F8F9FA]/95">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8] whitespace-nowrap shrink-0 pr-2.5 border-r border-[#DADCE0]">
               {lang === 'ta' ? activeCluster.titleTa : activeCluster.titleEn}
             </span>
             {activeCluster.items.map((item) => (
@@ -460,10 +463,10 @@ export default function App() {
                 type="button"
                 key={item.id}
                 onClick={item.onSelect}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                   item.active
-                    ? 'bg-[#9E2A2B]/12 text-[#9E2A2B] font-semibold'
-                    : 'text-[#5C5850] hover:text-[#1B1A17] hover:bg-[#F3F0EA]'
+                    ? 'bg-[#1A73E8] text-white font-semibold shadow-2xs'
+                    : 'text-[#5F6368] hover:text-[#202124] hover:bg-[#E8EAED]/70'
                 }`}
               >
                 {lang === 'ta' ? item.labelTa : item.labelEn}
@@ -609,9 +612,9 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Bottom 5-Tab Navigation Bar */}
+      {/* Mobile Bottom Material 3 Learning Navigation Bar */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/95 backdrop-blur-md border-t border-[#E6E1D7] grid grid-cols-5 items-center no-print"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/95 backdrop-blur-md border-t border-[#DADCE0] grid grid-cols-5 items-center no-print"
         aria-label="Primary navigation"
       >
         {NAV_ITEMS.map(({ key, Icon }) => {
@@ -622,11 +625,13 @@ export default function App() {
               key={key}
               onClick={() => handleTabChange(key)}
               className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                active ? 'text-[#9E2A2B]' : 'text-[#7B766C]'
+                active ? 'text-[#1967D2]' : 'text-[#5F6368]'
               }`}
             >
-              <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.7} />
-              <span className="text-[10px] font-medium whitespace-nowrap">
+              <span className={`px-3.5 py-0.5 rounded-full transition-colors ${active ? 'bg-[#E8F0FE]' : ''}`}>
+                <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.7} />
+              </span>
+              <span className={`text-[10px] whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>
                 {NAV_LABELS[key][lang]}
               </span>
             </button>
