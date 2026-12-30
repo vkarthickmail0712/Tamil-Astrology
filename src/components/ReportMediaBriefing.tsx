@@ -260,7 +260,7 @@ export function ReportMediaBriefing({
   const [recordPct, setRecordPct] = useState(0);
   const [videoError, setVideoError] = useState<string | null>(null);
 
-  const currentScene = Math.min(SCENE_COUNT - 1, Math.floor(videoTimeSec / SCENE_DURATION_SEC));
+  const currentScene = Math.max(0, Math.min(SCENE_COUNT - 1, Math.floor(videoTimeSec / SCENE_DURATION_SEC)));
 
   useEffect(() => {
     setIsVideoPlaying(false);

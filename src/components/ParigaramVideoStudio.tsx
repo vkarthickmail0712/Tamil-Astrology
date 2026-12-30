@@ -774,7 +774,7 @@ export function ParigaramVideoStudio({
     setIsPlaying(true);
   };
 
-  const currentSceneIdx = Math.min(SCENE_COUNT - 1, Math.floor(videoTimeSec / SCENE_DURATION_SEC));
+  const currentSceneIdx = Math.max(0, Math.min(SCENE_COUNT - 1, Math.floor(videoTimeSec / SCENE_DURATION_SEC)));
 
   return (
     <section className="space-y-6">
