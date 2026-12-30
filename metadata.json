@@ -1,0 +1,6 @@
+{
+  "name": "Velayutham Astro (வேலாயுதம் ஆஸ்ட்ரோ)",
+  "description": "Bilingual English & Tamil Vedic astrology suite featuring South Indian Rasi/Navamsa/Ashtakavarga charts, 80-year Vimsottari Dasa forecast, 2026-2027 Peyarchi transits, Tamil Panchangam, 10-Porutham marriage matching, Academy, and cultural utilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

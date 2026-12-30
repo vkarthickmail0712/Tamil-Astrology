@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", "Noto Sans Tamil", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-tamil: "Noto Sans Tamil", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #faf9f6;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f0ea;
+  --color-ink: #1b1a17;
+  --color-ink-muted: #5c5850;
+  --color-ink-soft: #7b766c;
+  --color-border-hairline: #e6e1d7;
+  --color-border-strong: #d3ccbe;
+  --color-vermilion: #9e2a2b;
+  --color-vermilion-dark: #7d1e1f;
+  --color-brass: #9a6719;
+  --color-sage: #1f6b48;
+  --color-slate-astro: #36454f;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  html[data-lang="ta"] {
+    font-family: var(--font-tamil);
+  }
+
+  html[data-lang="hi"],
+  html[data-lang="sa"] {
+    font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  html[data-lang="te"] {
+    font-family: "Noto Sans Telugu", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  html[data-lang="ml"] {
+    font-family: "Noto Sans Malayalam", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  html[data-scale="md"] {
+    font-size: 16px;
+  }
+
+  html[data-scale="lg"] {
+    font-size: 17.5px;
+  }
+
+  html[data-scale="xl"] {
+    font-size: 19px;
+  }
+
+  html[data-theme="parchment"] body,
+  html[data-theme="parchment"] .bg-\[\#FAF9F6\],
+  html[data-theme="parchment"] .bg-\[\#FAF9F6\]\/94 {
+    background-color: #f4ece0;
+  }
+
+  html[data-theme="parchment"] header,
+  html[data-theme="parchment"] .bg-white\/80,
+  html[data-theme="parchment"] .bg-white\/95 {
+    background-color: rgba(244, 236, 224, 0.94);
+  }
+
+  html[data-theme="parchment"] .bg-white,
+  html[data-theme="parchment"] .bg-\[\#FFFEFC\] {
+    background-color: #fdf9f2;
+  }
+
+  html[data-theme="midnight"] body,
+  html[data-theme="midnight"] .bg-\[\#FAF9F6\],
+  html[data-theme="midnight"] .bg-\[\#FAF9F6\]\/94 {
+    background-color: #141311;
+    color: #f2ede4;
+  }
+
+  html[data-theme="midnight"] header,
+  html[data-theme="midnight"] footer,
+  html[data-theme="midnight"] nav.fixed,
+  html[data-theme="midnight"] .bg-white\/80,
+  html[data-theme="midnight"] .bg-white\/95 {
+    background-color: rgba(26, 24, 21, 0.95);
+    border-color: #34302a;
+  }
+
+  html[data-theme="midnight"] .bg-white,
+  html[data-theme="midnight"] .bg-\[\#FFFEFC\] {
+    background-color: #1e1c19;
+    border-color: #34302a;
+  }
+
+  html[data-theme="midnight"] .bg-\[\#FAF7F1\],
+  html[data-theme="midnight"] .bg-\[\#FBF6EA\],
+  html[data-theme="midnight"] .bg-\[\#F3F0EA\],
+  html[data-theme="midnight"] .bg-\[\#F3F0EA\]\/70,
+  html[data-theme="midnight"] .bg-\[\#F3F0EA\]\/60,
+  html[data-theme="midnight"] .bg-\[\#FAF9F6\]\/60,
+  html[data-theme="midnight"] .bg-\[\#EFECE4\] {
+    background-color: #26231f;
+    border-color: #3b362f;
+  }
+
+  html[data-theme="midnight"] .hover\:bg-\[\#F3F0EA\]:hover,
+  html[data-theme="midnight"] .hover\:bg-\[\#FAF9F6\]:hover,
+  html[data-theme="midnight"] .hover\:bg-\[\#FAF7F1\]:hover,
+  html[data-theme="midnight"] .hover\:bg-\[\#EFECE4\]:hover {
+    background-color: #2e2a25;
+  }
+
+  html[data-theme="midnight"] .text-\[\#1B1A17\],
+  html[data-theme="midnight"] .text-\[\#2C2111\] {
+    color: #f2ede4;
+  }
+
+  html[data-theme="midnight"] .text-\[\#5C5850\],
+  html[data-theme="midnight"] .text-\[\#7B766C\] {
+    color: #b7afa1;
+  }
+
+  html[data-theme="midnight"] .border-\[\#E6E1D7\],
+  html[data-theme="midnight"] .border-\[\#EFECE4\],
+  html[data-theme="midnight"] .border-\[\#D3CCBE\],
+  html[data-theme="midnight"] .border-\[\#CFC6B8\],
+  html[data-theme="midnight"] .border-\[\#DFD8CB\],
+  html[data-theme="midnight"] .divide-\[\#EFECE4\] > :not(:first-child),
+  html[data-theme="midnight"] .divide-\[\#E6E1D7\] > :not(:first-child),
+  html[data-theme="midnight"] .divide-\[\#DFD8CB\] > :not(:first-child) {
+    border-color: #34302a;
+  }
+
+  html[data-theme="midnight"] input,
+  html[data-theme="midnight"] select,
+  html[data-theme="midnight"] textarea {
+    background-color: #26231f;
+    color: #f2ede4;
+    border-color: #464037;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #9e2a2b;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-modal-wrapper {
+    position: static !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  #birth-chart-pdf-book {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .pdf-page {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 8px 4px !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .pdf-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

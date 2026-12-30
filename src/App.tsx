@@ -1,0 +1,688 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Calendar, Compass, Heart, Menu, Moon, Palette, Sparkles, Sun } from 'lucide-react';
+import { AppMenuDrawer, type MenuCluster } from './components/AppMenuDrawer';
+import { AiReportModal } from './components/AiReportModal';
+import { AstroBrandMark } from './components/AstroBrandMark';
+import { AstroChatbot } from './components/AstroChatbot';
+import { BirthChartPdfBook } from './components/BirthChartPdfBook';
+import { CalendarTab } from './components/CalendarTab';
+import { ExploreHubTab, type ExploreSubKey } from './components/ExploreHubTab';
+import { HomeTab } from './components/HomeTab';
+import { JathagamModal, type JathagamModalMode } from './components/JathagamModal';
+import { JathagamTab } from './components/JathagamTab';
+import { PageFlowRail, type FlowStep } from './components/PageFlowRail';
+import { PoruthamTab } from './components/PoruthamTab';
+import { DEFAULT_PROFILES } from './data/constants';
+import { BRAND_NAME, FOOTER_COPY, LANGUAGE_OPTIONS, NAV_LABELS } from './data/i18n';
+import { calculateChart } from './engine/ephemeris';
+import type {
+  AppTab,
+  AyanamsaSystem,
+  BirthProfile,
+  FontScale,
+  Language,
+  NodeType,
+} from './types/astro';
+
+const STORAGE_PROFILES = 'astrovidya_profiles_v1';
+const STORAGE_ACTIVE_ID = 'astrovidya_active_profile_v1';
+const STORAGE_LANG = 'astrovidya_lang_v1';
+const STORAGE_SCALE = 'astrovidya_scale_v1';
+const STORAGE_THEME = 'velayutham_theme_v1';
+
+type UiTheme = 'alabaster' | 'parchment' | 'midnight';
+const THEME_ORDER: UiTheme[] = ['alabaster', 'parchment', 'midnight'];
+const VALID_LANGS: Language[] = ['en', 'ta', 'hi', 'te', 'ml', 'sa'];
+
+type PrimaryNavKey = 'home' | 'jathagam' | 'calendar' | 'porutham' | 'explore';
+type JathagamSubKey = 'overview' | 'directory' | 'solar' | 'katam' | 'dasa' | 'frameworks';
+type CalendarHorizonKey = 'today' | 'week' | 'month' | 'quarter' | 'half' | 'year';
+
+const NAV_ITEMS: Array<{ key: PrimaryNavKey; Icon: typeof Calendar }> = [
+  { key: 'home', Icon: Sun },
+  { key: 'jathagam', Icon: Sparkles },
+  { key: 'calendar', Icon: Calendar },
+  { key: 'porutham', Icon: Heart },
+  { key: 'explore', Icon: Compass },
+];
+
+function getInitialDateIso(): string {
+  const now = new Date();
+  const iso = now.toISOString().slice(0, 10);
+  if (iso >= '2026-01-01' && iso <= '2027-12-31') return iso;
+  return '2026-12-30';
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<PrimaryNavKey>('home');
+  const [jathagamSub, setJathagamSub] = useState<JathagamSubKey>('overview');
+  const [calendarHorizon, setCalendarHorizon] = useState<CalendarHorizonKey>('today');
+  const [exploreSub, setExploreSub] = useState<ExploreSubKey>('systems');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const [lang, setLang] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_LANG) as Language | null;
+      return saved && VALID_LANGS.includes(saved) ? saved : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [fontScale, setFontScale] = useState<FontScale>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_SCALE);
+      return saved === 'lg' || saved === 'xl' ? saved : 'md';
+    } catch {
+      return 'md';
+    }
+  });
+  const [theme, setTheme] = useState<UiTheme>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_THEME) as UiTheme | null;
+      return saved && THEME_ORDER.includes(saved) ? saved : 'alabaster';
+    } catch {
+      return 'alabaster';
+    }
+  });
+  const [profiles, setProfiles] = useState<BirthProfile[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_PROFILES);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PROFILES;
+    } catch {
+      return DEFAULT_PROFILES;
+    }
+  });
+  const [activeProfileId, setActiveProfileId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_ACTIVE_ID) || DEFAULT_PROFILES[0].id;
+    } catch {
+      return DEFAULT_PROFILES[0].id;
+    }
+  });
+  const [ayanamsa, setAyanamsa] = useState<AyanamsaSystem>('lahiri');
+  const [nodeType, setNodeType] = useState<NodeType>('mean');
+  const [selectedDateIso, setSelectedDateIso] = useState<string>(getInitialDateIso);
+  const [showPdfBook, setShowPdfBook] = useState(false);
+  const [showAiReport, setShowAiReport] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [profileModal, setProfileModal] = useState<{
+    open: boolean;
+    mode: JathagamModalMode;
+    editingProfile?: BirthProfile | null;
+  }>({
+    open: false,
+    mode: 'form',
+    editingProfile: null,
+  });
+
+  const openProfileModal = (mode: JathagamModalMode, editingProfile?: BirthProfile) => {
+    setProfileModal({ open: true, mode, editingProfile: editingProfile ?? null });
+  };
+
+  useEffect(() => {
+    document.documentElement.dataset.lang = lang;
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem(STORAGE_LANG, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.dataset.scale = fontScale;
+    try {
+      localStorage.setItem(STORAGE_SCALE, fontScale);
+    } catch {
+      // ignore
+    }
+  }, [fontScale]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(STORAGE_THEME, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PROFILES, JSON.stringify(profiles));
+    } catch {
+      // ignore
+    }
+  }, [profiles]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ACTIVE_ID, activeProfileId);
+    } catch {
+      // ignore
+    }
+  }, [activeProfileId]);
+
+  const cycleTheme = () => {
+    setTheme((prev) => THEME_ORDER[(THEME_ORDER.indexOf(prev) + 1) % THEME_ORDER.length]);
+  };
+
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === activeProfileId) || profiles[0],
+    [profiles, activeProfileId]
+  );
+
+  const activeChart = useMemo(
+    () => calculateChart(activeProfile, ayanamsa, nodeType),
+    [activeProfile, ayanamsa, nodeType]
+  );
+
+  const handleUpdateProfile = (updated: BirthProfile) => {
+    setProfiles((prev) =>
+      prev.some((p) => p.id === updated.id)
+        ? prev.map((p) => (p.id === updated.id ? updated : p))
+        : [updated, ...prev]
+    );
+    setActiveProfileId(updated.id);
+  };
+
+  const handleDeleteProfile = (id: string) => {
+    if (profiles.length <= 1) return;
+    const remaining = profiles.filter((p) => p.id !== id);
+    setProfiles(remaining);
+    if (activeProfileId === id) {
+      setActiveProfileId(remaining[0].id);
+    }
+  };
+
+  const handleTabChange = (tab: AppTab) => {
+    if (tab === 'systems' || tab === 'vastu' || tab === 'academy' || tab === 'profile') {
+      setExploreSub(tab === 'profile' ? 'utilities' : tab);
+      setActiveTab('explore');
+    } else {
+      setActiveTab(tab);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openExploreSub = (sub: ExploreSubKey) => {
+    setExploreSub(sub);
+    setActiveTab('explore');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const menuClusters: MenuCluster[] = [
+    {
+      key: 'home',
+      titleEn: 'Home & Consultation',
+      titleTa: 'முகப்பு & ஆலோசனை',
+      items: [
+        { id: 'home-main', labelEn: 'Astrologer Desk', labelTa: 'ஜோதிடர் மேசை', active: activeTab === 'home', onSelect: () => handleTabChange('home') },
+        { id: 'home-upload', labelEn: 'Upload Jathagam Modal', labelTa: 'ஜாதகம் பதிவேற்றம்', active: false, onSelect: () => openProfileModal('upload') },
+        { id: 'home-ai-report', labelEn: 'AI Report (Excel/DOC/PDF)', labelTa: 'AI அறிக்கை (Excel/DOC/PDF)', active: false, onSelect: () => setShowAiReport(true) },
+        { id: 'home-pdf', labelEn: 'Complete Birth Chart PDF', labelTa: 'முழு ஜாதக PDF', active: false, onSelect: () => setShowPdfBook(true) },
+        { id: 'home-chatbot', labelEn: 'Jyotisha AI Chatbot', labelTa: 'ஜோதிட AI உரையாடல்', active: chatOpen, onSelect: () => setChatOpen(true) },
+      ],
+    },
+    {
+      key: 'jathagam',
+      titleEn: 'Jathagam & Charts',
+      titleTa: 'ஜாதகம் & கட்டங்கள்',
+      items: [
+        { id: 'j-overview', labelEn: 'Overview & Clustering', labelTa: 'முழுப் பார்வை & குழுமம்', active: activeTab === 'jathagam' && jathagamSub === 'overview', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('overview'); } },
+        { id: 'j-directory', labelEn: 'People & Editable Jathagams', labelTa: 'நபர்கள் & திருத்தம்', active: activeTab === 'jathagam' && jathagamSub === 'directory', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('directory'); } },
+        { id: 'j-solar', labelEn: 'Solar System Explorer', labelTa: 'கோள் மண்டலம்', active: activeTab === 'jathagam' && jathagamSub === 'solar', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('solar'); } },
+        { id: 'j-katam', labelEn: 'Tamil Jathagam Katam', labelTa: 'தமிழ் ஜாதகக் கட்டம்', active: activeTab === 'jathagam' && jathagamSub === 'katam', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('katam'); } },
+        { id: 'j-dasa', labelEn: '80-Year Dasa Forecast', labelTa: '80 ஆண்டு திசை', active: activeTab === 'jathagam' && jathagamSub === 'dasa', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('dasa'); } },
+        { id: 'j-frameworks', labelEn: 'Frameworks (Images & Video)', labelTa: 'ஜாதக முறைகள் (படம் & வீடியோ)', active: activeTab === 'jathagam' && jathagamSub === 'frameworks', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('frameworks'); } },
+        { id: 'j-ai-report', labelEn: 'AI Report & Export', labelTa: 'AI அறிக்கை & பதிவிறக்கம்', active: false, onSelect: () => setShowAiReport(true) },
+        { id: 'j-new', labelEn: 'Add Birth Profile', labelTa: 'புதிய பிறப்புப் படிவம்', active: false, onSelect: () => openProfileModal('form') },
+      ],
+    },
+    {
+      key: 'calendar',
+      titleEn: 'Calendar & Panchangam',
+      titleTa: 'நாள்காட்டி & பஞ்சாங்கம்',
+      items: [
+        { id: 'c-today', labelEn: 'Today', labelTa: 'இன்று', active: activeTab === 'calendar' && calendarHorizon === 'today', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('today'); } },
+        { id: 'c-week', labelEn: 'Weekly', labelTa: 'வாரம்', active: activeTab === 'calendar' && calendarHorizon === 'week', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('week'); } },
+        { id: 'c-month', labelEn: 'Monthly', labelTa: 'மாதம்', active: activeTab === 'calendar' && calendarHorizon === 'month', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('month'); } },
+        { id: 'c-quarter', labelEn: 'Quarterly', labelTa: 'காலாண்டு', active: activeTab === 'calendar' && calendarHorizon === 'quarter', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('quarter'); } },
+        { id: 'c-half', labelEn: 'Half-Yearly', labelTa: 'அரையாண்டு', active: activeTab === 'calendar' && calendarHorizon === 'half', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('half'); } },
+        { id: 'c-year', labelEn: 'Yearly', labelTa: 'ஆண்டு', active: activeTab === 'calendar' && calendarHorizon === 'year', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('year'); } },
+      ],
+    },
+    {
+      key: 'porutham',
+      titleEn: 'Marriage Matching',
+      titleTa: 'திருமணப் பொருத்தம்',
+      items: [
+        { id: 'p-10', labelEn: '10-Porutham & Dosham', labelTa: '10 பொருத்தம் & தோஷம்', active: activeTab === 'porutham', onSelect: () => handleTabChange('porutham') },
+      ],
+    },
+    {
+      key: 'explore',
+      titleEn: 'Explore, Vastu & Support',
+      titleTa: 'முறைகள், வாஸ்து & உதவி',
+      items: [
+        { id: 'e-nadi', labelEn: 'Nadi Josiyam (Palm Leaf)', labelTa: 'நாடி ஜோதிடம் (ஓலைச்சுவடி)', active: activeTab === 'explore' && exploreSub === 'nadi', onSelect: () => openExploreSub('nadi') },
+        { id: 'e-parigaram', labelEn: 'Parigaram & Temple Maps', labelTa: 'பரிகாரம் & திருத்தலங்கள்', active: activeTab === 'explore' && exploreSub === 'parigaram', onSelect: () => openExploreSub('parigaram') },
+        { id: 'e-systems', labelEn: 'World Systems & Research', labelTa: 'உலக முறைகள் & ஆய்வு', active: activeTab === 'explore' && exploreSub === 'systems', onSelect: () => openExploreSub('systems') },
+        { id: 'e-vastu', labelEn: 'Vastu Mandala & Manaiyadi', labelTa: 'வாஸ்து & மனையடி', active: activeTab === 'explore' && exploreSub === 'vastu', onSelect: () => openExploreSub('vastu') },
+        { id: 'e-academy', labelEn: 'Books, Step Guide & Certifications', labelTa: 'புத்தகங்கள், வழிகாட்டி & சான்றிதழ்', active: activeTab === 'explore' && exploreSub === 'academy', onSelect: () => openExploreSub('academy') },
+        { id: 'e-utilities', labelEn: 'Utilities & Settings', labelTa: 'பயன்பாடுகள் & அமைப்பு', active: activeTab === 'explore' && exploreSub === 'utilities', onSelect: () => openExploreSub('utilities') },
+        { id: 'e-faqs', labelEn: 'FAQs', labelTa: 'கேள்வி–பதில்', active: activeTab === 'explore' && exploreSub === 'faqs', onSelect: () => openExploreSub('faqs') },
+        { id: 'e-contact', labelEn: 'Mail, Social & QR Contact', labelTa: 'மின்னஞ்சல், சமூக ஊடகம் & QR', active: activeTab === 'explore' && exploreSub === 'contact', onSelect: () => openExploreSub('contact') },
+      ],
+    },
+  ];
+
+  const activeCluster = menuClusters.find((c) => c.key === activeTab) || menuClusters[0];
+
+  // Dynamic Start-to-End Flowchart steps for EVERY page
+  const flowConfig: { titleEn: string; titleTa: string; activeStepId: string; steps: FlowStep[] } = useMemo(() => {
+    if (activeTab === 'jathagam') {
+      return {
+        titleEn: 'Jathagam Journey',
+        titleTa: 'ஜாதக செயல்முறை',
+        activeStepId: jathagamSub,
+        steps: [
+          { id: 'upload', labelEn: 'Birth Details / Upload', labelTa: 'பிறப்பு விவரம் / பதிவேற்றம்', hintEn: 'Enter mandatory data or scan Jathagam', hintTa: 'கட்டாய விவரம் அல்லது ஸ்கேன்', onClick: () => openProfileModal('upload') },
+          { id: 'directory', labelEn: 'Saved People & Edit', labelTa: 'நபர்கள் பட்டியல் & திருத்தம்', hintEn: 'Switch or edit saved Jathagams', hintTa: 'ஜாதக விவரம் மாற்ற', onClick: () => setJathagamSub('directory') },
+          { id: 'overview', labelEn: 'D-1, D-9 & Matrices', labelTa: 'ராசி, அம்சம் & மேட்ரிக்ஸ்', hintEn: 'Conjunctions, Gartner & SAV heatmap', hintTa: 'சேர்க்கை, கார்ட்னர், பரல்கள்', onClick: () => setJathagamSub('overview') },
+          { id: 'solar', labelEn: 'Solar System View', labelTa: 'கோள் மண்டலப் பார்வை', hintEn: 'Click planets & aspects live', hintTa: 'கிரகப் பார்வைகள்', onClick: () => setJathagamSub('solar') },
+          { id: 'katam', labelEn: 'Tamil Katam Grid', labelTa: 'தமிழ் ஜாதகக் கட்டம்', hintEn: 'Traditional filled or skeleton', hintTa: 'பொதுவான தமிழ் வடிவம்', onClick: () => setJathagamSub('katam') },
+          { id: 'dasa', labelEn: '80-Year Dasa Forecast', labelTa: '80 ஆண்டு திசை பலன்', hintEn: 'Mahadasa → Bhukti timeline', hintTa: 'தசா–புத்தி அட்டவணை', onClick: () => setJathagamSub('dasa') },
+          { id: 'frameworks', labelEn: 'Frameworks (Img & Video)', labelTa: 'ஜாதக முறைகள் (படம் & வீடியோ)', hintEn: 'South, North, KP, Nadi & Matrimony', hintTa: 'அனைத்து முறை விளக்கம்', onClick: () => setJathagamSub('frameworks') },
+          { id: 'pdf', labelEn: 'Export Complete PDF', labelTa: 'முழு PDF பதிவிறக்கம்', hintEn: '5-page printable A4 report', hintTa: '5 பக்க அச்சு அறிக்கை', onClick: () => setShowPdfBook(true) },
+        ],
+      };
+    }
+    if (activeTab === 'calendar') {
+      return {
+        titleEn: 'Calendar Flow',
+        titleTa: 'நாள்காட்டி வரிசை',
+        activeStepId: calendarHorizon,
+        steps: [
+          { id: 'today', labelEn: 'Today Daily Sheet', labelTa: 'இன்றைய பஞ்சாங்கம்', hintEn: 'Tithi, star & Gowri timings', hintTa: 'திதி, நட்சத்திரம், நல்ல நேரம்', onClick: () => setCalendarHorizon('today') },
+          { id: 'week', labelEn: 'Weekly Horizon', labelTa: 'வாராந்திர பார்வை', hintEn: '7-day scan & Muhurthams', hintTa: '7 நாள் சுப நாட்கள்', onClick: () => setCalendarHorizon('week') },
+          { id: 'month', labelEn: 'Monthly Grid', labelTa: 'மாத நாள்காட்டி', hintEn: 'Amavasai, Pournami & festivals', hintTa: 'அமாவாசை, பௌர்ணமி', onClick: () => setCalendarHorizon('month') },
+          { id: 'quarter', labelEn: 'Quarterly Plan', labelTa: 'காலாண்டு திட்டம்', hintEn: '3-month Peyarchi summary', hintTa: '3 மாதப் பெயர்ச்சி', onClick: () => setCalendarHorizon('quarter') },
+          { id: 'half', labelEn: 'Half-Yearly View', labelTa: 'அரையாண்டு பார்வை', hintEn: 'H1 / H2 major shifts', hintTa: 'முக்கிய மாற்றங்கள்', onClick: () => setCalendarHorizon('half') },
+          { id: 'year', labelEn: 'Yearly Overview', labelTa: 'ஆண்டு முழுப் பார்வை', hintEn: '2026–2027 annual roadmap', hintTa: '2026–2027 அட்டவணை', onClick: () => setCalendarHorizon('year') },
+        ],
+      };
+    }
+    if (activeTab === 'porutham') {
+      return {
+        titleEn: 'Matching Flow',
+        titleTa: 'பொருத்த வரிசை',
+        activeStepId: 'score',
+        steps: [
+          { id: 'bride', labelEn: 'Bride Star / Chart', labelTa: 'மணப்பெண் நட்சத்திரம்', hintEn: 'Select profile or star', hintTa: 'ஜாதகம் / நட்சத்திரம்', onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+          { id: 'groom', labelEn: 'Groom Star / Chart', labelTa: 'மணமகன் நட்சத்திரம்', hintEn: 'Select profile or star', hintTa: 'ஜாதகம் / நட்சத்திரம்', onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+          { id: 'score', labelEn: '10-Porutham Check', labelTa: '10 பொருத்தக் கணிப்பு', hintEn: 'Strict Bride → Groom count', hintTa: 'பெண் → ஆண் எண்ணிக்கை', onClick: () => window.scrollTo({ top: 380, behavior: 'smooth' }) },
+          { id: 'dosham', labelEn: 'Rajju, Gothram & Dosham', labelTa: 'ரஜ்ஜு, கோத்திரம் & தோஷம்', hintEn: 'Chevvai, Naga & Dasa Sandhi', hintTa: 'செவ்வாய், நாக, தசா சந்தி', onClick: () => window.scrollTo({ top: 680, behavior: 'smooth' }) },
+          { id: 'verdict', labelEn: 'Verdict & Share PDF', labelTa: 'முடிவு & பகிர்வு', hintEn: 'Uthamam / Madhyamam / Print', hintTa: 'உத்தமம் / மத்திமம் / அச்சு', onClick: () => window.print() },
+        ],
+      };
+    }
+    if (activeTab === 'explore') {
+      return {
+        titleEn: 'Explore Path',
+        titleTa: 'ஆய்வுப் பாதை',
+        activeStepId: exploreSub,
+        steps: [
+          { id: 'nadi', labelEn: 'Nadi Josiyam Leaves', labelTa: 'நாடி ஜோதிடம்', hintEn: 'Thumb Rekha & 14 Kandams', hintTa: 'கைரேகை & 14 காண்டம்', onClick: () => setExploreSub('nadi') },
+          { id: 'parigaram', labelEn: 'Parigaram & Temple Maps', labelTa: 'பரிகாரம் & கோயில் வழிகள்', hintEn: 'Rasi & transit remedies', hintTa: 'ராசி, பெயர்ச்சி, Maps', onClick: () => setExploreSub('parigaram') },
+          { id: 'systems', labelEn: 'World Astro Systems', labelTa: 'உலக ஜோதிட முறைகள்', hintEn: 'Tamil, Hindi, Western, KP', hintTa: 'தமிழ், இந்தி, மேற்கத்திய', onClick: () => setExploreSub('systems') },
+          { id: 'vastu', labelEn: 'Vastu Mandala Plan', labelTa: 'வாஸ்து மண்டலம்', hintEn: '3×3 room harmony & remedies', hintTa: '3×3 அறை & பரிகாரம்', onClick: () => setExploreSub('vastu') },
+          { id: 'academy', labelEn: 'Books, Academy & Certs', labelTa: 'நூல்கள், அகாடமி & சான்றிதழ்', hintEn: 'Classics, 6-stage guide & institutes', hintTa: 'மூல நூல்கள் & நிறுவனங்கள்', onClick: () => setExploreSub('academy') },
+          { id: 'utilities', labelEn: 'Cultural Utilities', labelTa: 'தமிழ் பயன்பாடுகள்', hintEn: 'Names, Omens, Temples, Scale', hintTa: 'பெயர்கள், கோவில்கள்', onClick: () => setExploreSub('utilities') },
+          { id: 'faqs', labelEn: 'Check FAQs', labelTa: 'கேள்வி–பதில்', hintEn: 'Quick answers & formulas', hintTa: 'சந்தேகத் தீர்வுகள்', onClick: () => setExploreSub('faqs') },
+          { id: 'contact', labelEn: 'Book Consultation', labelTa: 'ஆலோசனை தொடர்பு', hintEn: 'Send inquiry or WhatsApp', hintTa: 'செய்தி அனுப்பவும்', onClick: () => setExploreSub('contact') },
+        ],
+      };
+    }
+    return {
+      titleEn: 'Quick Start Flow',
+      titleTa: 'தொடக்க வழிமுறை',
+      activeStepId: 'desk',
+      steps: [
+        { id: 'desk', labelEn: 'Check Daily Summary', labelTa: 'இன்றைய சுருக்கம்', hintEn: 'View active profile & transits', hintTa: 'ஜாதக & பெயர்ச்சி பார்வை' },
+        { id: 'upload', labelEn: 'Upload / Add Jathagam', labelTa: 'ஜாதகம் சேர்க்க', hintEn: 'Open mandatory modal form', hintTa: 'புதிய விவரப் படிவம்', onClick: () => openProfileModal('upload') },
+        { id: 'charts', labelEn: 'Inspect Full Charts', labelTa: 'முழுக் கட்டம் காண', hintEn: 'Clustering, Katam & 80-Yr Dasa', hintTa: 'குழுமம், கட்டம், திசை', onClick: () => handleTabChange('jathagam') },
+        { id: 'calendar', labelEn: 'Plan Key Dates', labelTa: 'சுப நாட்கள் திட்டமிடு', hintEn: 'Today to Yearly Panchangam', hintTa: 'இன்று முதல் ஆண்டு வரை', onClick: () => handleTabChange('calendar') },
+        { id: 'pdf', labelEn: 'AI Report & Export', labelTa: 'AI அறிக்கை / PDF / Excel', hintEn: 'Excel, DOC, PDF & Print', hintTa: 'Excel, DOC, PDF & அச்சு', onClick: () => setShowAiReport(true) },
+      ],
+    };
+  }, [activeTab, jathagamSub, calendarHorizon, exploreSub]);
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#1B1A17] flex flex-col">
+      {/* Top Bar Contract: strictly 3 zones, single line */}
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/94 backdrop-blur-md border-b border-[#E6E1D7] no-print">
+        <div className="max-w-[1440px] mx-auto h-14 lg:h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
+          {/* Zone 1: Menu button (all viewports) + Wordmark */}
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="min-w-[36px] min-h-[36px] sm:min-w-[38px] sm:min-h-[38px] rounded-lg border border-[#E6E1D7] bg-white flex items-center justify-center text-[#1B1A17] hover:bg-[#F3F0EA] transition-colors shrink-0"
+              aria-label="Open clustered menu"
+              title={lang === 'ta' ? 'அனைத்துப் பிரிவுகள்' : 'All menus'}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('home')}
+              className="font-display text-base sm:text-xl font-semibold tracking-tight text-[#1B1A17] whitespace-nowrap min-w-0 inline-flex items-center gap-1.5 sm:gap-2"
+            >
+              <AstroBrandMark className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+              <span className="truncate">{BRAND_NAME[lang]}</span>
+            </button>
+          </div>
+
+          {/* Zone 2: 5 concise single-line primary cluster links (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#5C5850]" aria-label="Primary navigation">
+            {NAV_ITEMS.map(({ key }) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => handleTabChange(key)}
+                  className={`py-1.5 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
+                    active
+                      ? 'text-[#1B1A17] border-[#9E2A2B]'
+                      : 'border-transparent hover:text-[#1B1A17]'
+                  }`}
+                >
+                  {NAV_LABELS[key][lang]}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Right-hand corner — Language selector + UI Theme toggle */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <label className="sr-only" htmlFor="app-lang-select">
+              Select language
+            </label>
+            <select
+              id="app-lang-select"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Language)}
+              className="min-h-[36px] sm:min-h-[38px] max-w-[90px] sm:max-w-none pl-2 pr-1 sm:pl-2.5 sm:pr-5 text-xs font-semibold bg-[#1B1A17] text-white rounded-lg hover:bg-[#33312C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code} className="bg-white text-[#1B1A17]">
+                  {opt.nativeLabel}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className="min-w-[38px] min-h-[38px] px-2.5 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#D3CCBE] bg-white text-[#1B1A17] hover:bg-[#F3F0EA] transition-colors text-xs font-semibold whitespace-nowrap shrink-0"
+              title={`Theme: ${theme === 'alabaster' ? 'Light' : theme === 'parchment' ? 'Parchment' : 'Midnight'} (click to switch)`}
+              aria-label="Switch UI theme"
+            >
+              {theme === 'midnight' ? (
+                <Moon className="w-4 h-4 text-[#9A6719]" />
+              ) : theme === 'parchment' ? (
+                <Palette className="w-4 h-4 text-[#9E2A2B]" />
+              ) : (
+                <Sun className="w-4 h-4 text-[#9A6719]" />
+              )}
+              <span className="hidden sm:inline">
+                {theme === 'midnight'
+                  ? lang === 'ta' ? 'இரவு' : 'Dark'
+                  : theme === 'parchment'
+                  ? lang === 'ta' ? 'ஓலை' : 'Warm'
+                  : lang === 'ta' ? 'ஒளி' : 'Light'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Universal Clustered Sub-Navigation Strip (all viewports) */}
+        <div className="border-t border-[#EFECE4] bg-white/80">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9A6719] whitespace-nowrap shrink-0 pr-2 border-r border-[#E6E1D7]">
+              {lang === 'ta' ? activeCluster.titleTa : activeCluster.titleEn}
+            </span>
+            {activeCluster.items.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                onClick={item.onSelect}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  item.active
+                    ? 'bg-[#9E2A2B]/12 text-[#9E2A2B] font-semibold'
+                    : 'text-[#5C5850] hover:text-[#1B1A17] hover:bg-[#F3F0EA]'
+                }`}
+              >
+                {lang === 'ta' ? item.labelTa : item.labelEn}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Responsive Workspace + Right-Side Start-to-End Flowchart Rail */}
+      <div className={`flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-12 flex flex-col xl:flex-row xl:items-start gap-6 xl:gap-8 ${showPdfBook || showAiReport ? 'no-print' : ''}`}>
+        <main className="flex-1 min-w-0">
+          {activeTab === 'home' && (
+            <HomeTab
+              lang={lang}
+              activeChart={activeChart}
+              profiles={profiles}
+              onSelectProfile={setActiveProfileId}
+              selectedDateIso={selectedDateIso}
+              onChangeDate={setSelectedDateIso}
+              onNavigateTab={handleTabChange}
+              onOpenPdfBook={() => setShowPdfBook(true)}
+              onOpenAiReport={() => setShowAiReport(true)}
+              onOpenParigaram={() => openExploreSub('parigaram')}
+              onOpenNadi={() => openExploreSub('nadi')}
+              onOpenPeopleList={() => {
+                setActiveTab('jathagam');
+                setJathagamSub('directory');
+              }}
+              onOpenFrameworks={() => {
+                setActiveTab('jathagam');
+                setJathagamSub('frameworks');
+              }}
+              onOpenAcademy={() => openExploreSub('academy')}
+              onOpenContact={() => openExploreSub('contact')}
+              onOpenProfileModal={openProfileModal}
+            />
+          )}
+
+          {activeTab === 'jathagam' && (
+            <JathagamTab
+              lang={lang}
+              profiles={profiles}
+              activeProfileId={activeProfile.id}
+              onSelectProfile={setActiveProfileId}
+              onUpdateProfile={handleUpdateProfile}
+              onDeleteProfile={handleDeleteProfile}
+              onOpenProfileModal={openProfileModal}
+              activeChart={activeChart}
+              ayanamsa={ayanamsa}
+              onChangeAyanamsa={setAyanamsa}
+              nodeType={nodeType}
+              onChangeNodeType={setNodeType}
+              onOpenPdfBook={() => setShowPdfBook(true)}
+              onOpenAiReport={() => setShowAiReport(true)}
+              subView={jathagamSub}
+              onChangeSubView={setJathagamSub}
+            />
+          )}
+
+          {activeTab === 'calendar' && (
+            <CalendarTab
+              lang={lang}
+              activeChart={activeChart}
+              selectedDateIso={selectedDateIso}
+              onChangeDate={setSelectedDateIso}
+              horizon={calendarHorizon}
+              onChangeHorizon={setCalendarHorizon}
+              ayanamsa={ayanamsa}
+              onChangeAyanamsa={setAyanamsa}
+              profiles={profiles}
+              activeProfileId={activeProfile.id}
+              onSelectProfile={setActiveProfileId}
+              onOpenProfileModal={(mode) => openProfileModal(mode)}
+            />
+          )}
+
+          {activeTab === 'porutham' && (
+            <PoruthamTab lang={lang} profiles={profiles} ayanamsa={ayanamsa} />
+          )}
+
+          {activeTab === 'explore' && (
+            <ExploreHubTab
+              lang={lang}
+              activeSub={exploreSub}
+              onChangeSub={setExploreSub}
+              activeChart={activeChart}
+              selectedDateIso={selectedDateIso}
+              onChangeLang={setLang}
+              fontScale={fontScale}
+              onChangeFontScale={setFontScale}
+              onJumpToAppTool={(target) => {
+                if (target === 'frameworks') {
+                  setActiveTab('jathagam');
+                  setJathagamSub('frameworks');
+                } else {
+                  handleTabChange(target);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+        </main>
+
+        {/* Right-Side Start-to-End Flowchart Rail on EVERY Page */}
+        <PageFlowRail
+          titleEn={flowConfig.titleEn}
+          titleTa={flowConfig.titleTa}
+          steps={flowConfig.steps}
+          activeStepId={flowConfig.activeStepId}
+          lang={lang}
+        />
+      </div>
+
+      {/* Editorial Footer */}
+      <footer className="hidden lg:block border-t border-[#E6E1D7] bg-white no-print">
+        <div className="max-w-[1440px] mx-auto px-8 py-6 flex items-center justify-between gap-6 text-xs text-[#7B766C]">
+          <span>{FOOTER_COPY[lang]}</span>
+          <div className="flex items-center gap-5 whitespace-nowrap">
+            <button type="button" onClick={() => openExploreSub('nadi')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'நாடி ஜோதிடம்' : 'Nadi Josiyam'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('parigaram')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'பரிகாரம் & தலங்கள்' : 'Parigaram & Temples'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('systems')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'உலக முறைகள்' : 'World Systems'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('vastu')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'வாஸ்து' : 'Vastu'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('academy')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'அகாடமி' : 'Academy'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('faqs')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'கேள்வி–பதில்' : 'FAQs'}
+            </button>
+            <button type="button" onClick={() => openExploreSub('contact')} className="hover:text-[#1B1A17]">
+              {lang === 'ta' ? 'தொடர்பு, மின்னஞ்சல் & QR' : 'Mail, Social & QR'}
+            </button>
+            <span>© {new Date().getFullYear()} {BRAND_NAME[lang]}</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Mobile Bottom 5-Tab Navigation Bar */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/95 backdrop-blur-md border-t border-[#E6E1D7] grid grid-cols-5 items-center no-print"
+        aria-label="Primary navigation"
+      >
+        {NAV_ITEMS.map(({ key, Icon }) => {
+          const active = activeTab === key;
+          return (
+            <button
+              type="button"
+              key={key}
+              onClick={() => handleTabChange(key)}
+              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                active ? 'text-[#9E2A2B]' : 'text-[#7B766C]'
+              }`}
+            >
+              <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.7} />
+              <span className="text-[10px] font-medium whitespace-nowrap">
+                {NAV_LABELS[key][lang]}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Slide-Out Clustered All-Menus Drawer */}
+      <AppMenuDrawer
+        open={drawerOpen}
+        lang={lang}
+        clusters={menuClusters}
+        onClose={() => setDrawerOpen(false)}
+      />
+
+      {/* Complete 5-Page Birth Chart PDF Book Modal */}
+      {showPdfBook && (
+        <BirthChartPdfBook
+          chart={activeChart}
+          lang={lang}
+          onClose={() => setShowPdfBook(false)}
+        />
+      )}
+
+      {/* Generative AI Predictive Report Modal (Kathagam Rasi Palan, Voice, Video, Excel / DOC / PDF / Print) */}
+      <AiReportModal
+        open={showAiReport}
+        chart={activeChart}
+        lang={lang}
+        selectedDateIso={selectedDateIso}
+        onClose={() => setShowAiReport(false)}
+      />
+
+      {/* Upload Jathagam & Mandatory Birth Profile Modal */}
+      <JathagamModal
+        open={profileModal.open}
+        initialMode={profileModal.mode}
+        editingProfile={profileModal.editingProfile}
+        lang={lang}
+        onClose={() => setProfileModal((prev) => ({ ...prev, open: false, editingProfile: null }))}
+        onSaveProfile={(profile) => {
+          handleUpdateProfile(profile);
+          setActiveTab('jathagam');
+          if (profileModal.mode !== 'edit') {
+            setJathagamSub('overview');
+          }
+        }}
+      />
+      {/* Bilingual Chart-Aware Jyotisha AI Chatbot */}
+      <AstroChatbot
+        lang={lang}
+        activeChart={activeChart}
+        selectedDateIso={selectedDateIso}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+      />
+    </div>
+  );
+}
