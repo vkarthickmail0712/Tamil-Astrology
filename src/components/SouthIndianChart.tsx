@@ -1,4 +1,5 @@
 import { PLANETS, RASIS, SOUTH_INDIAN_GRID } from '../data/constants';
+import { pickLang, PLANET_MULTI, RASI_MULTI } from '../data/i18n';
 import { formatDegrees } from '../engine/ephemeris';
 import type { CalculatedChart, Language, PlanetPosition } from '../types/astro';
 
@@ -34,20 +35,12 @@ export function SouthIndianChart({
 
   const centerTitle =
     mode === 'rasi'
-      ? lang === 'ta'
-        ? 'ராசி (D-1)'
-        : 'Rasi (D-1)'
+      ? pickLang(lang, { en: 'Rasi (D-1)', ta: 'ராசி (D-1)', hi: 'राशि (D-1)', te: 'రాశి (D-1)', ml: 'രാശി (D-1)', kn: 'ರಾಶಿ (D-1)', sa: 'राशिः (D-1)' })
       : mode === 'navamsa'
-      ? lang === 'ta'
-        ? 'நவாம்சம் (D-9)'
-        : 'Navamsa (D-9)'
+      ? pickLang(lang, { en: 'Navamsa (D-9)', ta: 'நவாம்சம் (D-9)', hi: 'नवांश (D-9)', te: 'నవాంశ (D-9)', ml: 'നവാംശം (D-9)', kn: 'ನವಾಂಶ (D-9)', sa: 'नवांशः (D-9)' })
       : mode === 'bhava'
-      ? lang === 'ta'
-        ? 'பாவகம்'
-        : 'Bhava Chalit'
-      : lang === 'ta'
-      ? 'சர்வாஷ்டகவர்க்கம்'
-      : 'Sarvashtakavarga';
+      ? pickLang(lang, { en: 'Bhava Chalit', ta: 'பாவகம்', hi: 'भाव चलित', te: 'భావ చక్రం', ml: 'ഭാവ ചക്രം', kn: 'ಭಾವ ಚಕ್ರ', sa: 'भावचक्रम्' })
+      : pickLang(lang, { en: 'Sarvashtakavarga', ta: 'சர்வாஷ்டகவர்க்கம்', hi: 'सर्वाष्टकवर्ग', te: 'సర్వాష్టకవర్గం', ml: 'സർവാഷ്ടകവർഗ്ഗം', kn: 'ಸರ್ವಾಷ್ಟಕವರ್ಗ', sa: 'सर्वाष्टकवर्गः' });
 
   const ayanLabel =
     chart.ayanamsaSystem === 'lahiri'
@@ -144,7 +137,7 @@ export function SouthIndianChart({
 
               <div className="flex items-start justify-between gap-1 w-full">
                 <span className="text-[10px] sm:text-[11px] font-medium text-[#7B766C] truncate">
-                  {lang === 'ta' ? rasi.ta : rasi.sanskrit}
+                  {RASI_MULTI[lang][rIdx]}
                 </span>
                 {isMoon && mode !== 'ashtakavarga' && (
                   <span
@@ -191,9 +184,9 @@ export function SouthIndianChart({
                         key={p.key}
                         className="text-[11px] sm:text-xs font-semibold leading-tight"
                         style={{ color: meta.color }}
-                        title={`${meta.en} · ${formatDegrees(p.degreeInRasi)}${p.isRetrograde ? ' Retrograde' : ''}${p.isCombust ? ' Combust' : ''}`}
+                        title={`${PLANET_MULTI[p.key][lang]} · ${formatDegrees(p.degreeInRasi)}${p.isRetrograde ? ' Retrograde' : ''}${p.isCombust ? ' Combust' : ''}`}
                       >
-                        {lang === 'ta' ? meta.shortTa : meta.shortEn}
+                        {lang === 'ta' ? meta.shortTa : lang === 'en' ? meta.shortEn : PLANET_MULTI[p.key][lang].slice(0, 3)}
                         {marker && (
                           <span className="text-[9px] font-normal text-[#9E2A2B]">
                             {marker}

@@ -30,7 +30,7 @@ import {
 import { NAKSHATRAS, PLANETS, RASIS } from '../data/constants';
 import { mapsSearchUrl, TRANSIT_PARIGARAM_GUIDE } from '../data/parigaram';
 import { generateAstrologerReport } from '../engine/astrologer';
-import { getPlanetSnapshotForDate } from '../engine/ephemeris';
+import { formatTob12, getPlanetSnapshotForDate } from '../engine/ephemeris';
 import {
   getNakshatraLabel,
   getPanchangamForDate,
@@ -206,7 +206,7 @@ export function HomeTab({
                 >
                   {profiles.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.dob} · {p.place})
+                      {p.name} ({p.dob} · {formatTob12(p.tob)} · {p.place})
                     </option>
                   ))}
                 </select>
@@ -215,7 +215,7 @@ export function HomeTab({
               <span className="font-semibold text-[#1B1A17]">{activeChart.profile.name}</span>
             )}
             <span className="font-mono tabular-nums text-[11px] max-w-full truncate">
-              {activeChart.profile.dob} · {activeChart.profile.tob} · {activeChart.profile.place}
+              {activeChart.profile.dob} · {formatTob12(activeChart.profile.tob)} · {activeChart.profile.place}
             </span>
             <span className="text-[11px]">
               {lang === 'ta'

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS } from '../data/constants';
 import { generateAstrologerReport } from '../engine/astrologer';
-import { getPlanetSnapshotForDate } from '../engine/ephemeris';
+import { formatTob12, getPlanetSnapshotForDate } from '../engine/ephemeris';
 import { getRasiPalanPrediction, getSaturnPhaseForRasi } from '../engine/panchangam';
 import type { CalculatedChart, Language } from '../types/astro';
 import { AstroBrandMark } from './AstroBrandMark';
@@ -184,7 +184,7 @@ export function AiReportModal({
       ['Title', activeReport.title],
       ['Name', chart.profile.name],
       ['Date of Birth', chart.profile.dob],
-      ['Time of Birth', chart.profile.tob],
+      ['Time of Birth', formatTob12(chart.profile.tob)],
       ['Place', chart.profile.place],
       ['Janma Rasi', RASIS[chart.moonRasiIndex].en],
       ['Nakshatra', `${NAKSHATRAS[chart.moonNakshatraIndex].en} Pada ${chart.moonPada}`],
@@ -241,7 +241,7 @@ export function AiReportModal({
 </style></head>
 <body>
   <h1>${esc(activeReport.title)}</h1>
-  <p><b>DOB:</b> ${esc(chart.profile.dob)} &nbsp;|&nbsp; <b>TOB:</b> ${esc(chart.profile.tob)} &nbsp;|&nbsp; <b>Place:</b> ${esc(chart.profile.place)}</p>
+  <p><b>DOB:</b> ${esc(chart.profile.dob)} &nbsp;|&nbsp; <b>TOB:</b> ${esc(formatTob12(chart.profile.tob))} &nbsp;|&nbsp; <b>Place:</b> ${esc(chart.profile.place)}</p>
   <p><b>Janma Rasi:</b> ${esc(RASIS[chart.moonRasiIndex].en)} (${esc(RASIS[chart.moonRasiIndex].ta)}) &nbsp;|&nbsp; <b>Star:</b> ${esc(NAKSHATRAS[chart.moonNakshatraIndex].en)} Pada ${esc(chart.moonPada)} &nbsp;|&nbsp; <b>Lagna:</b> ${esc(RASIS[chart.lagna.rasiIndex].en)}</p>
   <h2>Kathagam Rasi Palan (${esc(RASIS[chart.moonRasiIndex].en)})</h2>
   <p>${esc(isTa ? rasiPalan.ta : rasiPalan.en)} (Rating: ${esc(rasiPalan.rating)}/5)</p>
@@ -409,7 +409,7 @@ export function AiReportModal({
                         {activeReport.title}
                       </h1>
                       <p className="text-xs text-[#5C5850]">
-                        {chart.profile.dob} · {chart.profile.tob} · {chart.profile.place} ·{' '}
+                        {chart.profile.dob} · {formatTob12(chart.profile.tob)} · {chart.profile.place} ·{' '}
                         {isTa ? RASIS[chart.moonRasiIndex].ta : RASIS[chart.moonRasiIndex].en} ·{' '}
                         {isTa ? NAKSHATRAS[chart.moonNakshatraIndex].ta : NAKSHATRAS[chart.moonNakshatraIndex].en} ({chart.moonPada})
                         {chart.profile.gothram ? ` · ${chart.profile.gothram}` : ''}

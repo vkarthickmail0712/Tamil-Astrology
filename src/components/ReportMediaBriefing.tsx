@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS, SOUTH_INDIAN_GRID } from '../data/constants';
 import { generateAstrologerReport } from '../engine/astrologer';
-import { getPlanetSnapshotForDate } from '../engine/ephemeris';
+import { formatTob12, getPlanetSnapshotForDate } from '../engine/ephemeris';
 import { getRasiPalanPrediction, getSaturnPhaseForRasi } from '../engine/panchangam';
 import type { CalculatedChart, Language } from '../types/astro';
 
@@ -107,8 +107,8 @@ export function ReportMediaBriefing({
         id: 'identity',
         titleEn: 'Birth Identity & Lagna Core',
         titleTa: 'பிறப்பு விவரம் & லக்ன சுருக்கம்',
-        textEn: `${chart.profile.name}, born on ${chart.profile.dob} at ${chart.profile.tob} in ${chart.profile.place}. Your Sidereal Ascendant is ${lagna.en}, Moon Sign is ${rasi.en}, and Birth Star is ${star.en} Pada ${chart.moonPada}, with ${mdLord.en} Dasa balance at birth. ${reportOverrides?.executiveSummary || report.summaryEn}`,
-        textTa: `${chart.profile.name}, பிறந்த தேதி ${chart.profile.dob}, நேரம் ${chart.profile.tob}, இடம் ${chart.profile.place}. உங்கள் லக்னம் ${lagna.ta}, ஜென்ம ராசி ${rasi.ta}, நட்சத்திரம் ${star.ta} பாதம் ${chart.moonPada}. ${reportOverrides?.executiveSummary || report.summaryTa}`,
+        textEn: `${chart.profile.name}, born on ${chart.profile.dob} at ${formatTob12(chart.profile.tob)} in ${chart.profile.place}. Your Sidereal Ascendant is ${lagna.en}, Moon Sign is ${rasi.en}, and Birth Star is ${star.en} Pada ${chart.moonPada}, with ${mdLord.en} Dasa balance at birth. ${reportOverrides?.executiveSummary || report.summaryEn}`,
+        textTa: `${chart.profile.name}, பிறந்த தேதி ${chart.profile.dob}, நேரம் ${formatTob12(chart.profile.tob)}, இடம் ${chart.profile.place}. உங்கள் லக்னம் ${lagna.ta}, ஜென்ம ராசி ${rasi.ta}, நட்சத்திரம் ${star.ta} பாதம் ${chart.moonPada}. ${reportOverrides?.executiveSummary || report.summaryTa}`,
       },
       {
         id: 'rasipalan',
@@ -309,7 +309,7 @@ export function ReportMediaBriefing({
       ctx.font = '500 12px "IBM Plex Mono", monospace';
       ctx.textAlign = 'right';
       ctx.fillText(
-        `${chart.profile.dob} · ${chart.profile.tob} · ${chart.profile.place}`,
+        `${chart.profile.dob} · ${formatTob12(chart.profile.tob)} · ${chart.profile.place}`,
         W - 34,
         40
       );

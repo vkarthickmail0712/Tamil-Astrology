@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { CITIES, NAKSHATRAS, RASIS } from '../data/constants';
-import { calculateChart } from '../engine/ephemeris';
+import { calculateChart, formatTob12 } from '../engine/ephemeris';
 import type { AyanamsaSystem, BirthProfile, Language, NodeType } from '../types/astro';
 import type { JathagamModalMode } from './JathagamModal';
 
@@ -231,7 +231,7 @@ export function PersonJathagamDirectory({
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C5850] font-mono tabular-nums">
                       <span>{profile.dob}</span>
-                      <span>{profile.tob}</span>
+                      <span>{formatTob12(profile.tob)}</span>
                       <span className="font-sans inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-[#9A6719]" />
                         {profile.place} ({profile.lat.toFixed(2)}°, {profile.lon.toFixed(2)}° · UTC{profile.tzOffset >= 0 ? '+' : ''}{profile.tzOffset})

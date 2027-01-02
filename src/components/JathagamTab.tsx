@@ -20,8 +20,16 @@ import {
   PLANETS,
   RASIS,
 } from '../data/constants';
-import { formatDegrees } from '../engine/ephemeris';
+import {
+  DIGNITY_MULTI,
+  JATHAGAM_SUBTABS,
+  NAKSHATRA_MULTI,
+  PLANET_MULTI,
+  RASI_MULTI,
+} from '../data/i18n';
+import { formatDegrees, formatTob12 } from '../engine/ephemeris';
 import { JathagamFlowChart } from './AstroFlowChart';
+import { FamousAstroReport, type ReportSectionKey } from './FamousAstroReport';
 import { JathagamFrameworkExplainer } from './JathagamFrameworkExplainer';
 import type { JathagamModalMode } from './JathagamModal';
 import { PersonJathagamDirectory } from './PersonJathagamDirectory';
@@ -55,8 +63,12 @@ interface JathagamTabProps {
   onChangeNodeType: (n: NodeType) => void;
   onOpenPdfBook: () => void;
   onOpenAiReport?: () => void;
-  subView?: 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks';
-  onChangeSubView?: (v: 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks') => void;
+  subView?: 'report' | 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks';
+  onChangeSubView?: (v: 'report' | 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks') => void;
+  onOpenAdvancedSearch?: () => void;
+  reportSection?: ReportSectionKey;
+  onChangeReportSection?: (s: ReportSectionKey) => void;
+  top50SearchQuery?: string;
 }
 
 const DIGNITY_LABELS: Record<string, { en: string; ta: string }> = {
@@ -89,10 +101,14 @@ export function JathagamTab({
   onOpenAiReport,
   subView: controlledSubView,
   onChangeSubView,
+  onOpenAdvancedSearch,
+  reportSection,
+  onChangeReportSection,
+  top50SearchQuery,
 }: JathagamTabProps) {
-  const [internalSubView, setInternalSubView] = useState<'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks'>('overview');
+  const [internalSubView, setInternalSubView] = useState<'report' | 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks'>('report');
   const subView = controlledSubView ?? internalSubView;
-  const setSubView = (v: 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks') => {
+  const setSubView = (v: 'report' | 'overview' | 'solar' | 'katam' | 'dasa' | 'directory' | 'frameworks') => {
     setInternalSubView(v);
     onChangeSubView?.(v);
   };
@@ -306,29 +322,42 @@ export function JathagamTab({
       {/* Clean Sub-View Navigation for Detailed Views */}
       <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 no-print" aria-label="Jathagam views">
         {([
-          ['overview', 'Overview & Charts', 'முழுப் பார்வை'],
-          ['directory', `People & Edit (${profiles.length})`, `நபர்கள் பட்டியல் (${profiles.length})`],
-          ['solar', 'Solar System Explorer', 'கோள் மண்டலம்'],
-          ['katam', 'Tamil Jathagam Katam', 'தமிழ் ஜாதகக் கட்டம்'],
-          ['dasa', '80-Year Dasa Forecast', '80 ஆண்டு திசை'],
-          ['frameworks', 'Frameworks (Img & Video)', 'ஜாதக முறைகள் (படம் & வீடியோ)'],
-        ] as const).map(([key, en, ta]) => (
+          ['report', JATHAGAM_SUBTABS.report[lang]],
+          ['overview', JATHAGAM_SUBTABS.overview[lang]],
+          ['directory', `${JATHAGAM_SUBTABS.directory[lang]} (${profiles.length})`],
+          ['solar', JATHAGAM_SUBTABS.solar[lang]],
+          ['katam', JATHAGAM_SUBTABS.katam[lang]],
+          ['dasa', JATHAGAM_SUBTABS.dasa[lang]],
+          ['frameworks', JATHAGAM_SUBTABS.frameworks[lang]],
+        ] as const).map(([key, label]) => (
           <button
             type="button"
             key={key}
             onClick={() => setSubView(key)}
             className={`px-4 py-2.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 min-h-[42px] inline-flex items-center gap-1.5 transition-colors ${
               subView === key
-                ? 'bg-[#1B1A17] text-white'
-                : 'bg-white border border-[#E6E1D7] text-[#5C5850] hover:bg-[#F3F0EA]'
+                ? 'bg-[#1A73E8] text-white'
+                : 'bg-white border border-[#DADCE0] text-[#3C4043] hover:bg-[#F1F3F4]'
             }`}
           >
             {key === 'directory' && <Users className="w-3.5 h-3.5" />}
-            {key === 'frameworks' && <Layers className="w-3.5 h-3.5 text-[#9E2A2B]" />}
-            {lang === 'ta' ? ta : en}
+            {key === 'frameworks' && <Layers className="w-3.5 h-3.5" />}
+            {label}
           </button>
         ))}
       </nav>
+
+      {/* Famous Astrology Site Report Generation */}
+      {subView === 'report' && (
+        <FamousAstroReport
+          chart={activeChart}
+          lang={lang}
+          onOpenAdvancedSearch={onOpenAdvancedSearch}
+          activeSection={reportSection}
+          onChangeSection={onChangeReportSection}
+          top50SearchQuery={top50SearchQuery}
+        />
+      )}
 
       {/* Saved Persons Jathagam Directory & Editable Form */}
       {subView === 'directory' && (
@@ -365,23 +394,23 @@ export function JathagamTab({
       )}
 
       {/* Key Birth Summary Strip */}
-      {subView !== 'katam' && subView !== 'directory' && subView !== 'frameworks' && (
+      {subView !== 'katam' && subView !== 'directory' && subView !== 'frameworks' && subView !== 'report' && (
       <section className="grid grid-cols-2 md:grid-cols-5 gap-4 bg-white border border-[#E6E1D7] rounded-2xl p-5 sm:p-6">
         <SummaryItem
           label={lang === 'ta' ? 'ஜென்ம ராசி' : 'Janma Rasi'}
-          value={lang === 'ta' ? RASIS[activeChart.moonRasiIndex].ta : `${RASIS[activeChart.moonRasiIndex].en} (${RASIS[activeChart.moonRasiIndex].sanskrit})`}
+          value={RASI_MULTI[lang][activeChart.moonRasiIndex]}
         />
         <SummaryItem
           label={lang === 'ta' ? 'நட்சத்திரம் & பாதம்' : 'Nakshatra & Pada'}
-          value={`${lang === 'ta' ? NAKSHATRAS[activeChart.moonNakshatraIndex].ta : NAKSHATRAS[activeChart.moonNakshatraIndex].en} · ${activeChart.moonPada}`}
+          value={`${NAKSHATRA_MULTI[lang][activeChart.moonNakshatraIndex]} · ${activeChart.moonPada}`}
         />
         <SummaryItem
           label={lang === 'ta' ? 'லக்னம்' : 'Lagna (Ascendant)'}
-          value={lang === 'ta' ? RASIS[activeChart.lagna.rasiIndex].ta : `${RASIS[activeChart.lagna.rasiIndex].en} (${formatDegrees(activeChart.lagna.degreeInRasi)})`}
+          value={`${RASI_MULTI[lang][activeChart.lagna.rasiIndex]} (${formatDegrees(activeChart.lagna.degreeInRasi)})`}
         />
         <SummaryItem
           label={lang === 'ta' ? 'பிறப்பு திசை இருப்பு' : 'Dasa Balance at Birth'}
-          value={`${lang === 'ta' ? PLANETS[activeChart.dasaBalance.lord].tamilName : PLANETS[activeChart.dasaBalance.lord].shortEn} ${activeChart.dasaBalance.years}y ${activeChart.dasaBalance.months}m ${activeChart.dasaBalance.days}d`}
+          value={`${PLANET_MULTI[activeChart.dasaBalance.lord][lang]} ${activeChart.dasaBalance.years}y ${activeChart.dasaBalance.months}m ${activeChart.dasaBalance.days}d`}
           mono
         />
         <div className="flex items-start justify-between">
@@ -473,7 +502,7 @@ export function JathagamTab({
                 {lang === 'ta' ? 'கிரக நிலை அட்டவணை (நிரயன)' : 'Planetary Positions (Sidereal)'}
               </h2>
               <span className="text-xs font-mono tabular-nums text-[#7B766C]">
-                {activeChart.profile.dob} · {activeChart.profile.tob}
+                {activeChart.profile.dob} · {formatTob12(activeChart.profile.tob)}
               </span>
             </div>
             <table className="w-full text-left text-sm min-w-[600px]">
@@ -494,7 +523,7 @@ export function JathagamTab({
                   return (
                     <tr key={pos.key} className="hover:bg-[#FAF9F6]/60">
                       <td className="py-3 px-5 font-semibold" style={{ color: meta.color }}>
-                        {lang === 'ta' ? meta.tamilName : meta.en}
+                        {PLANET_MULTI[pos.key][lang]}
                         {pos.isRetrograde && (
                           <span className="ml-1.5 text-[11px] text-[#9E2A2B] font-normal">
                             {lang === 'ta' ? 'வக்ரம்' : 'Retro'}
@@ -507,16 +536,16 @@ export function JathagamTab({
                         )}
                       </td>
                       <td className="py-3 px-3 text-[#1B1A17]">
-                        {lang === 'ta' ? RASIS[pos.rasiIndex].ta : RASIS[pos.rasiIndex].sanskrit}
+                        {RASI_MULTI[lang][pos.rasiIndex]}
                       </td>
                       <td className="py-3 px-3 font-mono tabular-nums text-xs text-[#1B1A17]">
                         {formatDegrees(pos.degreeInRasi)}
                       </td>
                       <td className="py-3 px-3 text-[#5C5850]">
-                        {lang === 'ta' ? NAKSHATRAS[pos.nakshatraIndex].ta : NAKSHATRAS[pos.nakshatraIndex].en} ({pos.pada})
+                        {NAKSHATRA_MULTI[lang][pos.nakshatraIndex]} ({pos.pada})
                       </td>
                       <td className="py-3 px-3 text-xs text-[#5C5850]">
-                        {pos.key === 'lagna' ? '—' : lang === 'ta' ? dig.ta : dig.en}
+                        {pos.key === 'lagna' ? '—' : DIGNITY_MULTI[pos.dignity]?.[lang] || dig.en}
                       </td>
                       <td className="py-3 px-5 text-right font-mono tabular-nums text-xs font-semibold text-[#1B1A17]">
                         {pos.bhavaIndex + 1}

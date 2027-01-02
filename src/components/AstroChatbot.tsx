@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS } from '../data/constants';
 import { generateAstrologerReport } from '../engine/astrologer';
+import { formatTob12 } from '../engine/ephemeris';
 import { getPanchangamForDate } from '../engine/panchangam';
 import type { CalculatedChart, Language } from '../types/astro';
 import { AstroBrandMark } from './AstroBrandMark';
@@ -197,7 +198,7 @@ export function AstroChatbot({
           chartContext: {
             name: activeChart.profile.name,
             dob: activeChart.profile.dob,
-            tob: activeChart.profile.tob,
+            tob: formatTob12(activeChart.profile.tob),
             place: activeChart.profile.place,
             ayanamsa: activeChart.ayanamsaSystem,
             lagna: lagnaInfo.en,

@@ -1,4 +1,4 @@
-export type Language = 'en' | 'ta' | 'hi' | 'te' | 'ml' | 'sa';
+export type Language = 'en' | 'ta' | 'hi' | 'te' | 'ml' | 'kn' | 'sa';
 export type FontScale = 'md' | 'lg' | 'xl';
 export type AyanamsaSystem = 'lahiri' | 'vakya';
 export type NodeType = 'mean' | 'true';

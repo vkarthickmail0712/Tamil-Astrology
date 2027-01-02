@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, Compass, Heart, Menu, Moon, Palette, Sparkles, Sun } from 'lucide-react';
+import { Calendar, Compass, Heart, Menu, Moon, Palette, Search, Sparkles, Sun } from 'lucide-react';
+import { AdvancedSearchModal } from './components/AdvancedSearchModal';
 import { AppMenuDrawer, type MenuCluster } from './components/AppMenuDrawer';
 import { AiReportModal } from './components/AiReportModal';
 import { AstroBrandMark } from './components/AstroBrandMark';
@@ -7,13 +8,14 @@ import { AstroChatbot } from './components/AstroChatbot';
 import { BirthChartPdfBook } from './components/BirthChartPdfBook';
 import { CalendarTab } from './components/CalendarTab';
 import { ExploreHubTab, type ExploreSubKey } from './components/ExploreHubTab';
+import type { ReportSectionKey } from './components/FamousAstroReport';
 import { HomeTab } from './components/HomeTab';
 import { JathagamModal, type JathagamModalMode } from './components/JathagamModal';
 import { JathagamTab } from './components/JathagamTab';
 import { PageFlowRail, type FlowStep } from './components/PageFlowRail';
 import { PoruthamTab } from './components/PoruthamTab';
 import { DEFAULT_PROFILES } from './data/constants';
-import { BRAND_NAME, FOOTER_COPY, LANGUAGE_OPTIONS, NAV_LABELS } from './data/i18n';
+import { BRAND_NAME, EXPLORE_SUBTABS, FOOTER_COPY, HORIZON_LABELS, JATHAGAM_SUBTABS, LANGUAGE_OPTIONS, NAV_LABELS, pickLang, THEME_LABELS } from './data/i18n';
 import { calculateChart } from './engine/ephemeris';
 import type {
   AppTab,
@@ -32,10 +34,10 @@ const STORAGE_THEME = 'velayutham_theme_v1';
 
 type UiTheme = 'alabaster' | 'parchment' | 'midnight';
 const THEME_ORDER: UiTheme[] = ['alabaster', 'parchment', 'midnight'];
-const VALID_LANGS: Language[] = ['en', 'ta', 'hi', 'te', 'ml', 'sa'];
+const VALID_LANGS: Language[] = ['en', 'ta', 'hi', 'te', 'ml', 'kn', 'sa'];
 
 type PrimaryNavKey = 'home' | 'jathagam' | 'calendar' | 'porutham' | 'explore';
-type JathagamSubKey = 'overview' | 'directory' | 'solar' | 'katam' | 'dasa' | 'frameworks';
+type JathagamSubKey = 'report' | 'overview' | 'directory' | 'solar' | 'katam' | 'dasa' | 'frameworks';
 type CalendarHorizonKey = 'today' | 'week' | 'month' | 'quarter' | 'half' | 'year';
 
 const NAV_ITEMS: Array<{ key: PrimaryNavKey; Icon: typeof Calendar }> = [
@@ -55,7 +57,7 @@ function getInitialDateIso(): string {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<PrimaryNavKey>('home');
-  const [jathagamSub, setJathagamSub] = useState<JathagamSubKey>('overview');
+  const [jathagamSub, setJathagamSub] = useState<JathagamSubKey>('report');
   const [calendarHorizon, setCalendarHorizon] = useState<CalendarHorizonKey>('today');
   const [exploreSub, setExploreSub] = useState<ExploreSubKey>('systems');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -106,6 +108,9 @@ export default function App() {
   const [showPdfBook, setShowPdfBook] = useState(false);
   const [showAiReport, setShowAiReport] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [reportSection, setReportSection] = useState<ReportSectionKey>('all');
+  const [top50Query, setTop50Query] = useState('');
   const [profileModal, setProfileModal] = useState<{
     open: boolean;
     mode: JathagamModalMode;
@@ -167,6 +172,19 @@ export default function App() {
   const cycleTheme = () => {
     setTheme((prev) => THEME_ORDER[(THEME_ORDER.indexOf(prev) + 1) % THEME_ORDER.length]);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [searchOpen]);
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === activeProfileId) || profiles[0],
@@ -230,50 +248,52 @@ export default function App() {
       titleEn: 'Jathagam & Charts',
       titleTa: 'ஜாதகம் & கட்டங்கள்',
       items: [
-        { id: 'j-overview', labelEn: 'Overview & Clustering', labelTa: 'முழுப் பார்வை & குழுமம்', active: activeTab === 'jathagam' && jathagamSub === 'overview', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('overview'); } },
-        { id: 'j-directory', labelEn: 'People & Editable Jathagams', labelTa: 'நபர்கள் & திருத்தம்', active: activeTab === 'jathagam' && jathagamSub === 'directory', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('directory'); } },
-        { id: 'j-solar', labelEn: 'Solar System Explorer', labelTa: 'கோள் மண்டலம்', active: activeTab === 'jathagam' && jathagamSub === 'solar', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('solar'); } },
-        { id: 'j-katam', labelEn: 'Tamil Jathagam Katam', labelTa: 'தமிழ் ஜாதகக் கட்டம்', active: activeTab === 'jathagam' && jathagamSub === 'katam', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('katam'); } },
-        { id: 'j-dasa', labelEn: '80-Year Dasa Forecast', labelTa: '80 ஆண்டு திசை', active: activeTab === 'jathagam' && jathagamSub === 'dasa', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('dasa'); } },
-        { id: 'j-frameworks', labelEn: 'Frameworks (Images & Video)', labelTa: 'ஜாதக முறைகள் (படம் & வீடியோ)', active: activeTab === 'jathagam' && jathagamSub === 'frameworks', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('frameworks'); } },
-        { id: 'j-ai-report', labelEn: 'AI Report & Export', labelTa: 'AI அறிக்கை & பதிவிறக்கம்', active: false, onSelect: () => setShowAiReport(true) },
-        { id: 'j-new', labelEn: 'Add Birth Profile', labelTa: 'புதிய பிறப்புப் படிவம்', active: false, onSelect: () => openProfileModal('form') },
+        { id: 'j-report', labelEn: JATHAGAM_SUBTABS.report[lang], labelTa: JATHAGAM_SUBTABS.report.ta, active: activeTab === 'jathagam' && jathagamSub === 'report', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('report'); } },
+        { id: 'j-overview', labelEn: JATHAGAM_SUBTABS.overview[lang], labelTa: JATHAGAM_SUBTABS.overview.ta, active: activeTab === 'jathagam' && jathagamSub === 'overview', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('overview'); } },
+        { id: 'j-directory', labelEn: JATHAGAM_SUBTABS.directory[lang], labelTa: JATHAGAM_SUBTABS.directory.ta, active: activeTab === 'jathagam' && jathagamSub === 'directory', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('directory'); } },
+        { id: 'j-solar', labelEn: JATHAGAM_SUBTABS.solar[lang], labelTa: JATHAGAM_SUBTABS.solar.ta, active: activeTab === 'jathagam' && jathagamSub === 'solar', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('solar'); } },
+        { id: 'j-katam', labelEn: JATHAGAM_SUBTABS.katam[lang], labelTa: JATHAGAM_SUBTABS.katam.ta, active: activeTab === 'jathagam' && jathagamSub === 'katam', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('katam'); } },
+        { id: 'j-dasa', labelEn: JATHAGAM_SUBTABS.dasa[lang], labelTa: JATHAGAM_SUBTABS.dasa.ta, active: activeTab === 'jathagam' && jathagamSub === 'dasa', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('dasa'); } },
+        { id: 'j-frameworks', labelEn: JATHAGAM_SUBTABS.frameworks[lang], labelTa: JATHAGAM_SUBTABS.frameworks.ta, active: activeTab === 'jathagam' && jathagamSub === 'frameworks', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('frameworks'); } },
+        { id: 'j-experts', labelEn: 'Astrologers, Forums & Quiz', labelTa: 'பிரபல ஜோதிடர் & Quiz', active: activeTab === 'jathagam' && jathagamSub === 'report' && reportSection === 'experts', onSelect: () => { setActiveTab('jathagam'); setJathagamSub('report'); setReportSection('experts'); } },
+        { id: 'j-ai-report', labelEn: pickLang(lang, { en: 'AI Report & Export', ta: 'AI அறிக்கை & பதிவிறக்கம்', hi: 'रिपोर्ट एवं निर्यात', te: 'రిపోర్ట్ & ఎక్స్‌పోర్ట్', ml: 'റിപ്പോർട്ട് & എക്സ്പോർട്ട്', kn: 'ವರದಿ ಮತ್ತು ರಫ್ತು', sa: 'प्रतिवेदनम्' }), labelTa: 'AI அறிக்கை & பதிவிறக்கம்', active: false, onSelect: () => setShowAiReport(true) },
+        { id: 'j-new', labelEn: pickLang(lang, { en: 'Add Birth Profile', ta: 'புதிய பிறப்புப் படிவம்', hi: 'नई कुण्डली जोड़ें', te: 'కొత్త జాతకం', ml: 'പുതിയ ജാതകം', kn: 'ಹೊಸ ಜಾತಕ', sa: 'नवजातकम्' }), labelTa: 'புதிய பிறப்புப் படிவம்', active: false, onSelect: () => openProfileModal('form') },
       ],
     },
     {
       key: 'calendar',
-      titleEn: 'Calendar & Panchangam',
+      titleEn: NAV_LABELS.calendar[lang],
       titleTa: 'நாள்காட்டி & பஞ்சாங்கம்',
       items: [
-        { id: 'c-today', labelEn: 'Today', labelTa: 'இன்று', active: activeTab === 'calendar' && calendarHorizon === 'today', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('today'); } },
-        { id: 'c-week', labelEn: 'Weekly', labelTa: 'வாரம்', active: activeTab === 'calendar' && calendarHorizon === 'week', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('week'); } },
-        { id: 'c-month', labelEn: 'Monthly', labelTa: 'மாதம்', active: activeTab === 'calendar' && calendarHorizon === 'month', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('month'); } },
-        { id: 'c-quarter', labelEn: 'Quarterly', labelTa: 'காலாண்டு', active: activeTab === 'calendar' && calendarHorizon === 'quarter', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('quarter'); } },
-        { id: 'c-half', labelEn: 'Half-Yearly', labelTa: 'அரையாண்டு', active: activeTab === 'calendar' && calendarHorizon === 'half', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('half'); } },
-        { id: 'c-year', labelEn: 'Yearly', labelTa: 'ஆண்டு', active: activeTab === 'calendar' && calendarHorizon === 'year', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('year'); } },
+        { id: 'c-today', labelEn: HORIZON_LABELS.today[lang], labelTa: HORIZON_LABELS.today.ta, active: activeTab === 'calendar' && calendarHorizon === 'today', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('today'); } },
+        { id: 'c-week', labelEn: HORIZON_LABELS.week[lang], labelTa: HORIZON_LABELS.week.ta, active: activeTab === 'calendar' && calendarHorizon === 'week', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('week'); } },
+        { id: 'c-month', labelEn: HORIZON_LABELS.month[lang], labelTa: HORIZON_LABELS.month.ta, active: activeTab === 'calendar' && calendarHorizon === 'month', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('month'); } },
+        { id: 'c-quarter', labelEn: HORIZON_LABELS.quarter[lang], labelTa: HORIZON_LABELS.quarter.ta, active: activeTab === 'calendar' && calendarHorizon === 'quarter', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('quarter'); } },
+        { id: 'c-half', labelEn: HORIZON_LABELS.half[lang], labelTa: HORIZON_LABELS.half.ta, active: activeTab === 'calendar' && calendarHorizon === 'half', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('half'); } },
+        { id: 'c-year', labelEn: HORIZON_LABELS.year[lang], labelTa: HORIZON_LABELS.year.ta, active: activeTab === 'calendar' && calendarHorizon === 'year', onSelect: () => { setActiveTab('calendar'); setCalendarHorizon('year'); } },
       ],
     },
     {
       key: 'porutham',
-      titleEn: 'Marriage Matching',
+      titleEn: NAV_LABELS.porutham[lang],
       titleTa: 'திருமணப் பொருத்தம்',
       items: [
-        { id: 'p-10', labelEn: '10-Porutham & Dosham', labelTa: '10 பொருத்தம் & தோஷம்', active: activeTab === 'porutham', onSelect: () => handleTabChange('porutham') },
+        { id: 'p-10', labelEn: pickLang(lang, { en: '10-Porutham & Dosham', ta: '10 பொருத்தம் & தோஷம்', hi: 'दशक मिलान एवं दोष', te: '10 పొంతనలు & దోషం', ml: '10 പൊരുത്തം & ദോഷം', kn: '10 ಹೊಂದಾಣಿಕೆ ಮತ್ತು ದೋಷ', sa: 'दशमेलनं दोषश्च' }), labelTa: '10 பொருத்தம் & தோஷம்', active: activeTab === 'porutham', onSelect: () => handleTabChange('porutham') },
       ],
     },
     {
       key: 'explore',
-      titleEn: 'Explore, Vastu & Support',
+      titleEn: NAV_LABELS.explore[lang],
       titleTa: 'முறைகள், வாஸ்து & உதவி',
       items: [
-        { id: 'e-nadi', labelEn: 'Nadi Josiyam (Palm Leaf)', labelTa: 'நாடி ஜோதிடம் (ஓலைச்சுவடி)', active: activeTab === 'explore' && exploreSub === 'nadi', onSelect: () => openExploreSub('nadi') },
-        { id: 'e-parigaram', labelEn: 'Parigaram & Temple Maps', labelTa: 'பரிகாரம் & திருத்தலங்கள்', active: activeTab === 'explore' && exploreSub === 'parigaram', onSelect: () => openExploreSub('parigaram') },
-        { id: 'e-systems', labelEn: 'World Systems & Research', labelTa: 'உலக முறைகள் & ஆய்வு', active: activeTab === 'explore' && exploreSub === 'systems', onSelect: () => openExploreSub('systems') },
-        { id: 'e-vastu', labelEn: 'Vastu Mandala & Manaiyadi', labelTa: 'வாஸ்து & மனையடி', active: activeTab === 'explore' && exploreSub === 'vastu', onSelect: () => openExploreSub('vastu') },
-        { id: 'e-academy', labelEn: 'Books, Step Guide & Certifications', labelTa: 'புத்தகங்கள், வழிகாட்டி & சான்றிதழ்', active: activeTab === 'explore' && exploreSub === 'academy', onSelect: () => openExploreSub('academy') },
-        { id: 'e-utilities', labelEn: 'Utilities & Settings', labelTa: 'பயன்பாடுகள் & அமைப்பு', active: activeTab === 'explore' && exploreSub === 'utilities', onSelect: () => openExploreSub('utilities') },
-        { id: 'e-faqs', labelEn: 'FAQs', labelTa: 'கேள்வி–பதில்', active: activeTab === 'explore' && exploreSub === 'faqs', onSelect: () => openExploreSub('faqs') },
-        { id: 'e-contact', labelEn: 'Mail, Social & QR Contact', labelTa: 'மின்னஞ்சல், சமூக ஊடகம் & QR', active: activeTab === 'explore' && exploreSub === 'contact', onSelect: () => openExploreSub('contact') },
+        { id: 'e-nadi', labelEn: EXPLORE_SUBTABS.nadi[lang], labelTa: EXPLORE_SUBTABS.nadi.ta, active: activeTab === 'explore' && exploreSub === 'nadi', onSelect: () => openExploreSub('nadi') },
+        { id: 'e-parigaram', labelEn: EXPLORE_SUBTABS.parigaram[lang], labelTa: EXPLORE_SUBTABS.parigaram.ta, active: activeTab === 'explore' && exploreSub === 'parigaram', onSelect: () => openExploreSub('parigaram') },
+        { id: 'e-systems', labelEn: EXPLORE_SUBTABS.systems[lang], labelTa: EXPLORE_SUBTABS.systems.ta, active: activeTab === 'explore' && exploreSub === 'systems', onSelect: () => openExploreSub('systems') },
+        { id: 'e-vastu', labelEn: EXPLORE_SUBTABS.vastu[lang], labelTa: EXPLORE_SUBTABS.vastu.ta, active: activeTab === 'explore' && exploreSub === 'vastu', onSelect: () => openExploreSub('vastu') },
+        { id: 'e-academy', labelEn: EXPLORE_SUBTABS.academy[lang], labelTa: EXPLORE_SUBTABS.academy.ta, active: activeTab === 'explore' && exploreSub === 'academy', onSelect: () => openExploreSub('academy') },
+        { id: 'e-utilities', labelEn: EXPLORE_SUBTABS.utilities[lang], labelTa: EXPLORE_SUBTABS.utilities.ta, active: activeTab === 'explore' && exploreSub === 'utilities', onSelect: () => openExploreSub('utilities') },
+        { id: 'e-faqs', labelEn: EXPLORE_SUBTABS.faqs[lang], labelTa: EXPLORE_SUBTABS.faqs.ta, active: activeTab === 'explore' && exploreSub === 'faqs', onSelect: () => openExploreSub('faqs') },
+        { id: 'e-contact', labelEn: EXPLORE_SUBTABS.contact[lang], labelTa: EXPLORE_SUBTABS.contact.ta, active: activeTab === 'explore' && exploreSub === 'contact', onSelect: () => openExploreSub('contact') },
       ],
     },
   ];
@@ -409,8 +429,19 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Right-hand corner — Language selector + UI Theme toggle */}
+          {/* Zone 3: Right-hand corner — Advanced Search + Language selector + UI Theme toggle */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="min-w-[36px] min-h-[36px] sm:min-h-[38px] px-2 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DADCE0] bg-white text-[#202124] hover:bg-[#F1F3F4] transition-colors text-xs font-medium whitespace-nowrap shrink-0"
+              title="Advanced Search (Ctrl+K)"
+              aria-label="Open Advanced Search"
+            >
+              <Search className="w-4 h-4 text-[#1A73E8] shrink-0" />
+              <span className="hidden md:inline">Advanced Search</span>
+            </button>
+
             <label className="sr-only" htmlFor="app-lang-select">
               Select language
             </label>
@@ -442,11 +473,7 @@ export default function App() {
                 <Sun className="w-4 h-4 text-[#9A6719]" />
               )}
               <span className="hidden sm:inline">
-                {theme === 'midnight'
-                  ? lang === 'ta' ? 'இரவு' : 'Dark'
-                  : theme === 'parchment'
-                  ? lang === 'ta' ? 'ஓலை' : 'Warm'
-                  : lang === 'ta' ? 'கற்றல்' : 'Google'}
+                {THEME_LABELS[theme][lang]}
               </span>
             </button>
           </div>
@@ -455,7 +482,7 @@ export default function App() {
         {/* Universal Google Learning Sub-Navigation Strip (all viewports) */}
         <div className="border-t border-[#E8EAED] bg-[#F8F9FA]/95">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8] whitespace-nowrap shrink-0 pr-2.5 border-r border-[#DADCE0]">
+            <span className="text-[11px] font-semibold text-[#1A73E8] whitespace-nowrap shrink-0 pr-2.5 border-r border-[#DADCE0]">
               {lang === 'ta' ? activeCluster.titleTa : activeCluster.titleEn}
             </span>
             {activeCluster.items.map((item) => (
@@ -524,6 +551,10 @@ export default function App() {
               onOpenAiReport={() => setShowAiReport(true)}
               subView={jathagamSub}
               onChangeSubView={setJathagamSub}
+              onOpenAdvancedSearch={() => setSearchOpen(true)}
+              reportSection={reportSection}
+              onChangeReportSection={setReportSection}
+              top50SearchQuery={top50Query}
             />
           )}
 
@@ -587,25 +618,25 @@ export default function App() {
           <span>{FOOTER_COPY[lang]}</span>
           <div className="flex items-center gap-5 whitespace-nowrap">
             <button type="button" onClick={() => openExploreSub('nadi')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'நாடி ஜோதிடம்' : 'Nadi Josiyam'}
+              {EXPLORE_SUBTABS.nadi[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('parigaram')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'பரிகாரம் & தலங்கள்' : 'Parigaram & Temples'}
+              {EXPLORE_SUBTABS.parigaram[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('systems')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'உலக முறைகள்' : 'World Systems'}
+              {EXPLORE_SUBTABS.systems[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('vastu')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'வாஸ்து' : 'Vastu'}
+              {EXPLORE_SUBTABS.vastu[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('academy')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'அகாடமி' : 'Academy'}
+              {EXPLORE_SUBTABS.academy[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('faqs')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'கேள்வி–பதில்' : 'FAQs'}
+              {EXPLORE_SUBTABS.faqs[lang]}
             </button>
             <button type="button" onClick={() => openExploreSub('contact')} className="hover:text-[#1B1A17]">
-              {lang === 'ta' ? 'தொடர்பு, மின்னஞ்சல் & QR' : 'Mail, Social & QR'}
+              {EXPLORE_SUBTABS.contact[lang]}
             </button>
             <span>© {new Date().getFullYear()} {BRAND_NAME[lang]}</span>
           </div>
@@ -687,6 +718,31 @@ export default function App() {
         selectedDateIso={selectedDateIso}
         open={chatOpen}
         onOpenChange={setChatOpen}
+      />
+
+      {/* Universal Advanced Search across 50 Questions, Top 10 Portals, 12 Bhavas, Yogas, Trending Astrologers & Forums */}
+      <AdvancedSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        chart={activeChart}
+        lang={lang}
+        onJumpToSection={(target, q) => {
+          setActiveTab('jathagam');
+          setJathagamSub('report');
+          if (target === 'report-top50') {
+            setReportSection('top50');
+            setTop50Query(q || '');
+          } else if (target === 'report-top10') {
+            setReportSection('top10');
+          } else if (target === 'report-bhavas') {
+            setReportSection('bhavas');
+          } else if (target === 'report-yogas') {
+            setReportSection('yogas');
+          } else if (target === 'experts' || target === 'forums') {
+            setReportSection('experts');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
     </div>
   );

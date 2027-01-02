@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Printer, RotateCcw } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS, SOUTH_INDIAN_GRID } from '../data/constants';
-import { formatDegrees } from '../engine/ephemeris';
+import { formatDegrees, formatTob12 } from '../engine/ephemeris';
 import { getPanchangamForDate } from '../engine/panchangam';
 import type { CalculatedChart, Language, PlanetKey } from '../types/astro';
 
@@ -214,7 +214,7 @@ export function TamilJathagamKatam({ chart, lang }: TamilJathagamKatamProps) {
           <KatamField label="பெயர்" value={katamMode === 'blank' ? '______________________' : chart.profile.name} />
           <KatamField label="பாலினம்" value={katamMode === 'blank' ? 'ஆண் / பெண்' : chart.profile.gender === 'male' ? 'ஆண்' : chart.profile.gender === 'female' ? 'பெண்' : 'மற்றவை'} />
           <KatamField label="ஆங்கிலத் தேதி" value={katamMode === 'blank' ? '____ / ____ / ________' : chart.profile.dob} mono />
-          <KatamField label="பிறந்த நேரம்" value={katamMode === 'blank' ? '____ : ____ : ____' : chart.profile.tob} mono />
+          <KatamField label="பிறந்த நேரம்" value={katamMode === 'blank' ? '____ : ____ AM/PM' : formatTob12(chart.profile.tob)} mono />
           <KatamField label="பிறந்த இடம்" value={katamMode === 'blank' ? '______________________' : chart.profile.place} />
           <KatamField label="தமிழ் கிழமை" value={katamMode === 'blank' ? '______________________' : weekdayTa} />
           <KatamField label="தமிழ் மாதம் / தேதி" value={katamMode === 'blank' ? '__________ / ____' : `${birthPanch.tamilMonthTa} ${birthPanch.tamilDay}`} />

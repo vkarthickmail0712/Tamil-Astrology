@@ -789,6 +789,31 @@ export function formatDegrees(deg: number): string {
   return `${d.toString().padStart(2, '0')}°${m.toString().padStart(2, '0')}'`;
 }
 
+export function formatTob12(tob: string, forceSeconds: boolean = false): string {
+  if (!tob) return '';
+  const trimmed = tob.trim();
+  if (/am|pm/i.test(trimmed)) return trimmed;
+
+  const parts = trimmed.split(':');
+  if (parts.length < 2) return trimmed;
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (Number.isNaN(h) || Number.isNaN(m)) return trimmed;
+
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const padH = String(h12).padStart(2, '0');
+  const padM = String(m).padStart(2, '0');
+
+  if (parts.length >= 3) {
+    const s = Number(parts[2]);
+    if (!Number.isNaN(s) && (s > 0 || forceSeconds)) {
+      return `${padH}:${padM}:${String(s).padStart(2, '0')} ${period}`;
+    }
+  }
+  return `${padH}:${padM} ${period}`;
+}
+
 export function getNakshatraRasiIndex(nakIndex: number, pada = 1): number {
   const deg = (nakIndex * 13.333333) + (pada - 0.5) * 3.333333;
   return Math.floor(norm360(deg) / 30);

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS } from '../data/constants';
+import { formatTob12 } from '../engine/ephemeris';
 import type { CalculatedChart, Language, PoruthamResult } from '../types/astro';
 
 interface JathagamFlowChartProps {
@@ -27,8 +28,8 @@ export function JathagamFlowChart({ chart, lang, onJumpToView }: JathagamFlowCha
       step: '01',
       titleEn: 'Birth Coordinates',
       titleTa: 'பிறப்பு விவரம்',
-      valueEn: `${chart.profile.dob} · ${chart.profile.tob}`,
-      valueTa: `${chart.profile.dob} · ${chart.profile.tob}`,
+      valueEn: `${chart.profile.dob} · ${formatTob12(chart.profile.tob)}`,
+      valueTa: `${chart.profile.dob} · ${formatTob12(chart.profile.tob)}`,
       subEn: `${chart.profile.place} (${chart.ayanamsaSystem === 'lahiri' ? 'Lahiri' : 'Vakya'})`,
       subTa: `${chart.profile.place} (${chart.ayanamsaSystem === 'lahiri' ? 'திருக்கணிதம்' : 'வாக்கியம்'})`,
       target: 'katam',

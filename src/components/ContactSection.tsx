@@ -15,6 +15,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { NAKSHATRAS, RASIS } from '../data/constants';
+import { formatTob12 } from '../engine/ephemeris';
 import type { CalculatedChart, Language } from '../types/astro';
 
 interface ContactSectionProps {
@@ -101,7 +102,7 @@ export function ContactSection({ lang, activeChart }: ContactSectionProps) {
     const rasi = RASIS[activeChart.moonRasiIndex].en;
     const star = NAKSHATRAS[activeChart.moonNakshatraIndex].en;
     const lagna = RASIS[activeChart.lagna.rasiIndex].en;
-    return `${activeChart.profile.name} (${activeChart.profile.dob} ${activeChart.profile.tob}, ${activeChart.profile.place}) | Lagna: ${lagna}, Rasi: ${rasi}, Star: ${star} P${activeChart.moonPada}`;
+    return `${activeChart.profile.name} (${activeChart.profile.dob} ${formatTob12(activeChart.profile.tob)}, ${activeChart.profile.place}) | Lagna: ${lagna}, Rasi: ${rasi}, Star: ${star} P${activeChart.moonPada}`;
   }, [activeChart]);
 
   const qrPayload = useMemo(() => {
@@ -305,7 +306,7 @@ export function ContactSection({ lang, activeChart }: ContactSectionProps) {
               </button>
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-[#F3F0EA] rounded-full">
+            <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3F0EA] rounded-2xl sm:rounded-full">
               {([
                 ['email', 'Mail QR', 'மின்னஞ்சல் QR'],
                 ['whatsapp', 'WhatsApp QR', 'WhatsApp QR'],
@@ -315,7 +316,7 @@ export function ContactSection({ lang, activeChart }: ContactSectionProps) {
                   type="button"
                   key={mode}
                   onClick={() => setQrMode(mode)}
-                  className={`flex-1 py-1.5 px-2 text-[11px] font-semibold rounded-full transition-colors whitespace-nowrap ${
+                  className={`py-1.5 px-1.5 sm:px-2 text-[10.5px] sm:text-[11px] font-semibold rounded-xl sm:rounded-full transition-colors text-center leading-tight min-w-0 break-words ${
                     qrMode === mode ? 'bg-white text-[#1B1A17] shadow-sm' : 'text-[#5C5850]'
                   }`}
                 >
@@ -325,7 +326,7 @@ export function ContactSection({ lang, activeChart }: ContactSectionProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="w-36 h-36 rounded-2xl border border-[#E6E1D7] bg-white p-2 flex items-center justify-center shrink-0">
               {qrDataUrl ? (
                 <img
@@ -494,10 +495,10 @@ export function ContactSection({ lang, activeChart }: ContactSectionProps) {
             </button>
             <a
               href={directMailHref}
-              className="min-h-[44px] px-5 text-xs font-semibold border border-[#D3CCBE] bg-[#FAF9F6] hover:bg-[#F3F0EA] text-[#1B1A17] rounded-full inline-flex items-center gap-2"
+              className="min-h-[44px] max-w-full px-4 sm:px-5 text-xs font-semibold border border-[#D3CCBE] bg-[#FAF9F6] hover:bg-[#F3F0EA] text-[#1B1A17] rounded-full inline-flex items-center gap-2 break-all sm:break-normal"
             >
-              <Mail className="w-4 h-4 text-[#9E2A2B]" />
-              {isTa ? 'நேரடி Email அனுப்ப' : `Open Email (${PRIMARY_EMAIL})`}
+              <Mail className="w-4 h-4 text-[#9E2A2B] shrink-0" />
+              <span className="truncate">{isTa ? 'நேரடி Email அனுப்ப' : `Open Email (${PRIMARY_EMAIL})`}</span>
             </a>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(`${chartSnippet}\n${message.trim() || 'Requesting consultation.'}`)}`}

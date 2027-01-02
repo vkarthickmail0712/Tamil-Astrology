@@ -547,36 +547,55 @@ export function PoruthamTab({ lang, profiles, ayanamsa }: PoruthamTabProps) {
         </p>
       </section>
 
-      {/* Side-by-Side Matrimony Couple Rasi (D-1) Katam Comparison */}
+      {/* Side-by-Side Matrimony Couple Rasi (D-1) Katam Comparison with Scoring Marks */}
       {coupleCharts && (
-        <section className="bg-white border border-[#E6E1D7] rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
+        <section className="bg-white border border-[#DADCE0] rounded-3xl p-6 sm:p-7 space-y-5 shadow-[0_1px_3px_rgba(60,64,67,0.1)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8EAED] pb-4">
             <div>
-              <h3 className="font-display text-lg font-semibold text-[#1B1A17]">
-                {lang === 'ta' ? 'மணமகள் × மணமகன் ராசிக் கட்ட ஒப்பீடு' : 'Matrimony Couple Katam Comparison (D-1 Rasi)'}
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#1A73E8]">
+                {lang === 'ta' ? 'மணமகள் & மணமகன் ஜாதகக் கட்ட ஒப்பீடு' : 'Bride & Groom Jathagam Katam Comparison'}
+              </p>
+              <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#1B1A17] mt-1">
+                {lang === 'ta' ? 'இரு ஜாதகக் கட்டங்கள் & பொருத்த மதிப்பெண்கள்' : 'Side-by-Side Katam & Scoring Marks (10/10)'}
               </h3>
-              <p className="text-xs text-[#7B766C]">
+              <p className="text-xs sm:text-sm text-[#5C5850] mt-1">
                 {lang === 'ta'
-                  ? 'மணமகள் மற்றும் மணமகன் ஜாதகக் கட்டங்களை ஒரே பார்வையில் ஒப்பிடலாம்.'
-                  : 'Side-by-side Bride and Groom South Indian Rasi charts in classical matrimony sheet format.'}
+                  ? `${coupleCharts.bride.profile.name} (பெண்) மற்றும் ${coupleCharts.groom.profile.name} (ஆண்) ராசிக் கட்டங்கள் மற்றும் சிறப்பு பொருத்தப் புள்ளிகள்.`
+                  : `Comparative D-1 Rasi grid and classical scoring marks for ${coupleCharts.bride.profile.name} × ${coupleCharts.groom.profile.name}.`}
               </p>
             </div>
-            <span className="text-xs font-mono text-[#9A6719]">
-              {coupleCharts.bride.profile.name} × {coupleCharts.groom.profile.name}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="px-3.5 py-1.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold font-mono tabular-nums">
+                {result.totalScore} / 10
+              </span>
+              <span className="px-3.5 py-1.5 rounded-full bg-[#E6F4EA] text-[#137333] text-xs font-semibold">
+                {result.rajjuSafe ? (lang === 'ta' ? 'ரஜ்ஜு: நன்று' : 'Rajju: Safe') : (lang === 'ta' ? 'ரஜ்ஜு: கவனம்' : 'Rajju: Mismatch')}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#9E2A2B] text-center">
-                {lang === 'ta' ? `மணமகள்: ${coupleCharts.bride.profile.name}` : `Bride: ${coupleCharts.bride.profile.name}`}
-              </p>
+            <div className="space-y-3 bg-[#F8F9FA] border border-[#DADCE0] rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#9E2A2B]">
+                  {lang === 'ta' ? `மணமகள்: ${coupleCharts.bride.profile.name}` : `Bride: ${coupleCharts.bride.profile.name}`}
+                </p>
+                <span className="text-[11px] font-mono text-[#5C5850]">
+                  {RASIS[coupleCharts.bride.moonRasiIndex].ta} ராசி
+                </span>
+              </div>
               <SouthIndianChart chart={coupleCharts.bride} mode="rasi" lang={lang} />
             </div>
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#36454F] text-center">
-                {lang === 'ta' ? `மணமகன்: ${coupleCharts.groom.profile.name}` : `Groom: ${coupleCharts.groom.profile.name}`}
-              </p>
+
+            <div className="space-y-3 bg-[#F8F9FA] border border-[#DADCE0] rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#1967D2]">
+                  {lang === 'ta' ? `மணமகன்: ${coupleCharts.groom.profile.name}` : `Groom: ${coupleCharts.groom.profile.name}`}
+                </p>
+                <span className="text-[11px] font-mono text-[#5C5850]">
+                  {RASIS[coupleCharts.groom.moonRasiIndex].ta} ராசி
+                </span>
+              </div>
               <SouthIndianChart chart={coupleCharts.groom} mode="rasi" lang={lang} />
             </div>
           </div>

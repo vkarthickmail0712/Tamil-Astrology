@@ -800,38 +800,38 @@ export function JathagamModal({
           </button>
         </div>
 
-        {/* 3-Tab Mode Switcher (horizontally scrollable single row on narrow mobile, 3-col grid on sm+) */}
-        <div className="px-4 sm:px-7 pt-3 sm:pt-4 bg-[#FAF9F6] shrink-0">
-          <div className="flex sm:grid sm:grid-cols-3 gap-1.5 p-1 bg-[#EFECE4] rounded-xl border border-[#E6E1D7] overflow-x-auto no-scrollbar">
+        {/* 3-Tab Mode Switcher */}
+        <div className="px-3 sm:px-7 pt-3 sm:pt-4 bg-[#FAF9F6] shrink-0">
+          <div className="flex gap-1 p-1 bg-[#EFECE4] rounded-xl border border-[#E6E1D7] overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setMode('form')}
-              className={`min-h-[40px] px-3.5 sm:px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`flex-1 min-h-[40px] px-2 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                 mode === 'form' ? 'bg-white text-[#1B1A17] shadow-xs' : 'text-[#5C5850] hover:text-[#1B1A17]'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
-              {isTa ? 'பிறப்புப் படிவம்' : 'Birth Details'}
+              <span className="truncate">{isTa ? 'பிறப்புப் படிவம்' : 'Birth Details'}</span>
             </button>
             <button
               type="button"
               onClick={() => setMode('upload')}
-              className={`min-h-[40px] px-3.5 sm:px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`flex-1 min-h-[40px] px-2 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                 mode === 'upload' ? 'bg-white text-[#1B1A17] shadow-xs' : 'text-[#5C5850] hover:text-[#1B1A17]'
               }`}
             >
               <FileUp className="w-3.5 h-3.5 shrink-0" />
-              {isTa ? 'ஜாதகம் பதிவேற்று' : 'Upload / Paste'}
+              <span className="truncate">{isTa ? 'ஜாதகம் பதிவேற்று' : 'Upload / Paste'}</span>
             </button>
             <button
               type="button"
               onClick={() => setMode('template')}
-              className={`min-h-[40px] px-3.5 sm:px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`flex-1 min-h-[40px] px-2 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                 mode === 'template' ? 'bg-white text-[#1B1A17] shadow-xs' : 'text-[#5C5850] hover:text-[#1B1A17]'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-              {isTa ? 'திருமணப் படிவம்' : 'Matrimony Template'}
+              <span className="truncate">{isTa ? 'திருமணப் படிவம்' : 'Matrimony Template'}</span>
             </button>
           </div>
         </div>
@@ -1193,7 +1193,7 @@ export function JathagamModal({
                       </p>
                       <p className="font-mono text-[11px]">
                         <strong className="font-sans text-[#7B766C]">{isTa ? 'பிறப்பு:' : 'Birth:'}</strong>{' '}
-                        {dob || '—'} · {tob || '—'} · {placeMode === 'custom' ? customPlace || '—' : cityName}
+                        {dob || '—'} · {tob ? format12HourPreview(tob) : '—'} · {placeMode === 'custom' ? customPlace || '—' : cityName}
                       </p>
                       <p>
                         <strong className="text-[#7B766C]">{isTa ? 'கோத்திரம்:' : 'Gothram:'}</strong>{' '}

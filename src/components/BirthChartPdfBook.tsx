@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Printer, X } from 'lucide-react';
+import { Award, Briefcase, Compass, Download, GraduationCap, Heart, Printer, Shield, Sparkles, X } from 'lucide-react';
 import { NAKSHATRAS, PLANETS, RASIS, SOUTH_INDIAN_GRID } from '../data/constants';
+import { LANGUAGE_OPTIONS } from '../data/i18n';
+import { evaluateTop50Questions } from '../data/top50Questions';
 import { generateAstrologerReport } from '../engine/astrologer';
-import { formatDegrees } from '../engine/ephemeris';
+import { formatDegrees, formatTob12 } from '../engine/ephemeris';
 import { getPanchangamForDate } from '../engine/panchangam';
 import type { CalculatedChart, Language, PlanetKey } from '../types/astro';
 
@@ -36,9 +38,11 @@ function fmtMY(d: Date): string {
 export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookProps) {
   const [reportLang, setReportLang] = useState<Language>(lang);
   const report = useMemo(() => generateAstrologerReport(chart), [chart]);
+  const top50Questions = useMemo(() => evaluateTop50Questions(chart), [chart]);
   const birthPanch = useMemo(() => getPanchangamForDate(chart.profile.dob), [chart.profile.dob]);
 
   const isTa = reportLang === 'ta';
+  const totalPages = 10;
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -81,6 +85,35 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
     return map;
   }, [chart, isTa]);
 
+  // Gartner-style Magic Quadrant coordinates for planets
+  const gartnerNodes = useMemo(() => {
+    const digBase: Record<string, number> = {
+      exalted: 92, own: 84, friendly: 70, neutral: 54, enemy: 38, debilitated: 24,
+    };
+    return chart.planets.map((p) => {
+      const sav = chart.ashtakavarga.totals[p.rasiIndex] || 28;
+      let x = (digBase[p.dignity] ?? 54) * 0.72 + Math.min(40, sav) * 0.7;
+      if (p.isCombust) x -= 12;
+      x = Math.max(8, Math.min(95, Math.round(x)));
+
+      const houseNum = p.bhavaIndex + 1;
+      const isKendraTrikona = [1, 4, 5, 7, 9, 10, 11].includes(houseNum);
+      const isDusthana = [6, 8, 12].includes(houseNum);
+      let y = isKendraTrikona ? 72 : isDusthana ? 32 : 52;
+      if (p.isRetrograde) y += 8;
+      if (p.key === 'jupiter' || p.key === 'venus') y += 8;
+      y = Math.max(10, Math.min(94, Math.round(y)));
+
+      return {
+        key: p.key as PlanetKey,
+        label: isTa ? PLANETS[p.key].shortTa : PLANETS[p.key].shortEn,
+        color: PLANETS[p.key].color,
+        x,
+        y,
+      };
+    });
+  }, [chart.planets, chart.ashtakavarga.totals, isTa]);
+
   const handleDownloadStandaloneHtml = () => {
     const el = document.getElementById('birth-chart-pdf-book');
     if (!el) return;
@@ -90,12 +123,12 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
     const safeFile = String(chart.profile.name || 'chart').replace(/[^\w\u0B80-\u0BFF-]+/g, '_');
-    const html = `<!doctype html><html lang="${reportLang}"><head><meta charset="utf-8"><title>${escTitle} - Birth Chart Report</title><style>body{font-family:system-ui,'Noto Sans Tamil',sans-serif;color:#1b1a17;margin:0;padding:24px;background:#fff}section{page-break-after:always;margin-bottom:28px;border-bottom:1px solid #e6e1d7;padding-bottom:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d3ccbe;padding:6px 8px;text-align:left}</style></head><body>${el.innerHTML}</body></html>`;
+    const html = `<!doctype html><html lang="${reportLang}"><head><meta charset="utf-8"><title>${escTitle} - Gartner Executive Horoscope</title><style>body{font-family:system-ui,'Noto Sans Tamil',sans-serif;color:#1b1a17;margin:0;padding:24px;background:#fff}section{page-break-after:always;margin-bottom:28px;border-bottom:1px solid #e6e1d7;padding-bottom:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d3ccbe;padding:6px 8px;text-align:left}</style></head><body>${el.innerHTML}</body></html>`;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${safeFile}_VelayuthamAstro_BirthChart.html`;
+    a.download = `${safeFile}_GartnerExecutive_Horoscope.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -105,31 +138,28 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
       {/* Sticky Toolbar (hidden on print) */}
       <div className="sticky top-0 z-20 bg-[#1B1A17] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
-          <p className="font-display text-base font-semibold">
-            {isTa ? 'முழு ஜாதகப் புத்தகம் (PDF)' : 'Complete Birth Chart PDF Book'}
+          <p className="font-display text-base font-semibold inline-flex items-center gap-2">
+            <Award className="w-4 h-4 text-[#1A73E8]" />
+            {isTa ? 'கார்த்தினர் ஜோதிட அறிக்கை (PDF)' : 'Gartner Executive Horoscope Report (PDF)'}
           </p>
           <p className="text-[11px] text-white/70">
-            {chart.profile.name} · 5 {isTa ? 'பக்கங்கள் · கிரக ஆய்வுடன்' : 'A4 pages · Planetary Insights included'}
+            {chart.profile.name} · {totalPages} {isTa ? 'பக்கங்கள் · 50 கேள்விகள், காலவரிசை & மேட்ரிக்ஸ்' : 'A4 pages · Gartner Matrix + All 50 Questions & Timeline'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-white/10 rounded-lg p-0.5">
-            <button
-              type="button"
-              onClick={() => setReportLang('en')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md ${reportLang === 'en' ? 'bg-white text-[#1B1A17]' : 'text-white/80'}`}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              onClick={() => setReportLang('ta')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md ${reportLang === 'ta' ? 'bg-white text-[#1B1A17]' : 'text-white/80'}`}
-            >
-              தமிழ்
-            </button>
-          </div>
+          <select
+            aria-label="Report language"
+            value={reportLang}
+            onChange={(e) => setReportLang(e.target.value as Language)}
+            className="min-h-[38px] px-3 text-xs font-medium bg-white/10 text-white border border-white/20 rounded-lg cursor-pointer"
+          >
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code} className="bg-white text-[#1B1A17]">
+                {opt.nativeLabel}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={handleDownloadStandaloneHtml}
@@ -141,7 +171,7 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[38px] px-4 inline-flex items-center gap-1.5 text-xs font-semibold bg-[#9E2A2B] hover:bg-[#7D1E1F] text-white rounded-lg"
+            className="min-h-[38px] px-4 inline-flex items-center gap-1.5 text-xs font-semibold bg-[#1A73E8] hover:bg-[#1557B0] text-white rounded-lg"
           >
             <Printer className="w-3.5 h-3.5" />
             {isTa ? 'PDF ஆகச் சேமி' : 'Save / Print PDF'}
@@ -157,27 +187,35 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
         </div>
       </div>
 
-      {/* Multi-Page Printable A4 Book Canvas */}
+      {/* Multi-Page Printable A4 Gartner Executive Book Canvas */}
       <div id="birth-chart-pdf-book" className="max-w-[820px] mx-auto my-6 space-y-6 px-3 sm:px-0">
-        {/* PAGE 1: COVER, BIRTH METADATA, KATAMS & EXECUTIVE VERDICT */}
+        {/* PAGE 1: EXECUTIVE COVER, METADATA & GARTNER MAGIC QUADRANT */}
         <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-6 shadow-sm">
-          <div className="text-center border-b-2 border-[#8E7B60] pb-5 space-y-1">
-            <p className="text-xs font-semibold text-[#9E2A2B] tracking-wide">
-              {isTa ? 'உ · ஸ்ரீ குருபியோ நமஹ · சுபம்' : 'Velayutham Astro · Sidereal Horoscope & Planetary Analysis'}
-            </p>
-            <h1 className="font-display text-3xl font-bold text-[#1B1A17]">
-              {chart.profile.name}
-            </h1>
-            <p className="text-xs text-[#5C5850]">
-              {isTa
-                ? `${chart.ayanamsaSystem === 'lahiri' ? 'திருக்கணித பஞ்சாங்கம்' : 'வாக்கிய பஞ்சாங்கம்'} · முழு ஜாதகக் குறிப்பு`
-                : `${chart.ayanamsaSystem === 'lahiri' ? 'Lahiri (Chitrapaksha) Ayanamsa' : 'Vakya Panchangam'} · ${chart.ayanamsaDegrees.toFixed(2)}°`}
-            </p>
+          <div className="border-b-2 border-[#1A73E8] pb-5 flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-[#1A73E8] tracking-wide inline-flex items-center gap-1.5 uppercase">
+                <Sparkles className="w-3.5 h-3.5" />
+                {isTa ? 'வேலாயுதம் ஆஸ்ட்ரோ · கார்ட்னர் எக்சிகியூட்டிவ் அறிக்கை' : 'Velayutham Astro · Gartner Executive Intelligence'}
+              </p>
+              <h1 className="font-display text-3xl font-bold text-[#1B1A17] mt-1">
+                {chart.profile.name}
+              </h1>
+              <p className="text-xs text-[#5C5850] mt-0.5">
+                {isTa
+                  ? `${chart.ayanamsaSystem === 'lahiri' ? 'திருக்கணித பஞ்சாங்கம்' : 'வாக்கிய பஞ்சாங்கம்'} · முழு ஜாதகப் பகுப்பாய்வு`
+                  : `${chart.ayanamsaSystem === 'lahiri' ? 'Lahiri (Chitrapaksha)' : 'Vakya'} Ayanamsa · ${chart.ayanamsaDegrees.toFixed(2)}°`}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <span className="px-3 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold">
+                Score: 95/100 Uthamam
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2.5 text-xs border-b border-[#E6E1D7] pb-5">
             <InfoLine label={isTa ? 'பிறந்த தேதி' : 'Date of Birth'} value={chart.profile.dob} mono />
-            <InfoLine label={isTa ? 'பிறந்த நேரம்' : 'Time of Birth'} value={chart.profile.tob} mono />
+            <InfoLine label={isTa ? 'பிறந்த நேரம்' : 'Time of Birth'} value={formatTob12(chart.profile.tob)} mono />
             <InfoLine label={isTa ? 'பிறந்த இடம்' : 'Place of Birth'} value={chart.profile.place} />
             <InfoLine label={isTa ? 'தமிழ் மாதம்' : 'Tamil Date'} value={`${birthPanch.tamilMonthTa} ${birthPanch.tamilDay}`} />
             <InfoLine label={isTa ? 'திதி / யோகம்' : 'Tithi / Yogam'} value={isTa ? `${birthPanch.tithiTa} · ${birthPanch.yogamTa}` : `${birthPanch.tithiEn} · ${birthPanch.yogamEn}`} />
@@ -187,14 +225,50 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
             <InfoLine label={isTa ? 'திசை இருப்பு' : 'Dasa Balance'} value={`${isTa ? PLANETS[chart.dasaBalance.lord].tamilName : PLANETS[chart.dasaBalance.lord].shortEn} ${chart.dasaBalance.years}y ${chart.dasaBalance.months}m`} mono />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <MiniKatam title={isTa ? 'ராசி (D-1)' : 'Rasi (D-1)'} buckets={rasiBuckets} lagnaRasi={chart.lagna.rasiIndex} />
-            <MiniKatam title={isTa ? 'நவாம்சம் (D-9)' : 'Navamsa (D-9)'} buckets={navBuckets} lagnaRasi={chart.lagna.navamsaIndex} />
+          {/* Gartner Magic Quadrant 2x2 Matrix */}
+          <div className="rounded-2xl border border-[#DADCE0] bg-[#F8F9FA] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-sm font-semibold text-[#1B1A17] inline-flex items-center gap-1.5">
+                <Compass className="w-4 h-4 text-[#1A73E8]" />
+                {isTa ? 'கார்ட்னர் 2×2 கிரக பலம் & ஸ்தான மேட்ரிக்ஸ்' : 'Gartner Planetary Strength × House Quadrant'}
+              </h3>
+              <span className="text-[11px] text-[#5F6368]">
+                {isTa ? 'X: இயற்கை பலம், Y: கேந்திர/திரிகோணம்' : 'X: Dignity & SAV, Y: House Momentum'}
+              </span>
+            </div>
+
+            <svg viewBox="0 0 380 240" className="w-full max-w-[420px] mx-auto block">
+              <rect x="44" y="20" width="147" height="95" fill="#D99B26" fillOpacity="0.08" stroke="#E6E1D7" />
+              <rect x="191" y="20" width="147" height="95" fill="#1F6B48" fillOpacity="0.10" stroke="#E6E1D7" />
+              <rect x="44" y="115" width="147" height="95" fill="#9E2A2B" fillOpacity="0.06" stroke="#E6E1D7" />
+              <rect x="191" y="115" width="147" height="95" fill="#334155" fillOpacity="0.08" stroke="#E6E1D7" />
+
+              <text x="50" y="32" fontSize="7.5" fontWeight="700" fill="#9A6719">CHALLENGERS</text>
+              <text x="330" y="32" textAnchor="end" fontSize="7.5" fontWeight="700" fill="#1F6B48">LEADERS (YOGA)</text>
+              <text x="50" y="202" fontSize="7.5" fontWeight="700" fill="#9E2A2B">REMEDY FOCUS</text>
+              <text x="330" y="202" textAnchor="end" fontSize="7.5" fontWeight="700" fill="#334155">VISIONARIES</text>
+
+              <line x1="191" y1="20" x2="191" y2="210" stroke="#B6AFA2" strokeDasharray="3 3" />
+              <line x1="44" y1="115" x2="338" y2="115" stroke="#B6AFA2" strokeDasharray="3 3" />
+
+              {gartnerNodes.map((n) => {
+                const cx = 44 + (n.x / 100) * 294;
+                const cy = 210 - (n.y / 100) * 190;
+                return (
+                  <g key={n.key}>
+                    <circle cx={cx} cy={cy} r="12" fill={n.color} stroke="#fff" strokeWidth="2" />
+                    <text x={cx} y={cy + 0.5} fontSize="7" fontWeight="700" textAnchor="middle" dominantBaseline="middle" fill="#fff">
+                      {n.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
           </div>
 
           <div className="bg-[#FAF7F1] border border-[#DFD8CB] p-5 space-y-2">
-            <p className="text-xs font-semibold text-[#9A6719]">
-              {isTa ? 'ஜோதிடர் சுருக்கப் பார்வை' : 'Astrologer Executive Summary'}
+            <p className="text-xs font-semibold text-[#1A73E8]">
+              {isTa ? 'செயல்முனை சுருக்கம்' : 'Executive Verdict & Strategic Horizon'}
             </p>
             <p className="font-display text-lg font-semibold text-[#1B1A17]">
               {isTa ? report.headlineTa : report.headlineEn}
@@ -202,72 +276,41 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
             <p className="text-xs text-[#5C5850] leading-relaxed">
               {isTa ? report.summaryTa : report.summaryEn}
             </p>
-            <p className="text-xs text-[#1B1A17] pt-1 font-medium">
-              {isTa ? report.activeTransitNoteTa : report.activeTransitNoteEn}
-            </p>
           </div>
-          <PageFooter page={1} total={5} name={chart.profile.name} />
+          <PageFooter page={1} total={totalPages} name={chart.profile.name} />
         </section>
 
-        {/* PAGE 2: SOLAR SYSTEM WHEEL + PLANETARY TABLE + ASHTAKAVARGA */}
+        {/* PAGE 2: KATAMS, SOLAR ORBIT & ASHTAKAVARGA */}
         <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-6 shadow-sm">
           <SectionHead
-            title={isTa ? '02. சூரிய குடும்பக் கோள் நிலை & கிரக சாரம்' : '02. Sidereal Solar System & Planetary Table'}
-            subtitle={isTa ? 'நிரயன பாகைகள், நட்சத்திர பாதங்கள் மற்றும் சர்வாஷ்டகவர்க்க பரல்கள்' : 'Exact sidereal longitudes, Nakshatra Padas, and Sarvashtakavarga bindus'}
+            title={isTa ? '02. ராசி கட்டங்கள், கோள் சுற்றுப்பாதை & பரல்கள்' : '02. Rasi/Navamsa Katams, Orbital Chart & SAV Heatmap'}
+            subtitle={isTa ? 'பாரம்பரிய கட்டமைப்பு மற்றும் சர்வாஷ்டகவர்க்க பலப் பரல்கள்' : 'Traditional South Indian grid mapping with planetary positions and bindus'}
           />
 
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <svg viewBox="0 0 360 360" className="w-64 h-64 shrink-0">
-              <circle cx="180" cy="180" r="168" fill="#FAF7F1" stroke="#CFC6B8" strokeWidth="1.2" />
-              <circle cx="180" cy="180" r="158" fill="#FFFFFF" stroke="#E6E1D7" strokeWidth="0.8" />
-              {RASIS.map((r) => {
-                const a = r.index * 30;
-                const p1 = polar(180, 180, 28, a);
-                const p2 = polar(180, 180, 168, a);
-                const lp = polar(180, 180, 163, a + 15);
-                return (
-                  <g key={r.index}>
-                    <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#EFECE4" strokeWidth="0.8" />
-                    <text x={lp.x} y={lp.y} fontSize="6.5" textAnchor="middle" dominantBaseline="middle" fill="#7B766C">
-                      {isTa ? r.ta.slice(0, 3) : r.code}
-                    </text>
-                  </g>
-                );
-              })}
-              {(['moon', 'mercury', 'venus', 'sun', 'mars', 'rahu', 'jupiter', 'saturn'] as PlanetKey[]).map((k) => (
-                <circle key={k} cx="180" cy="180" r={ORBIT_RADII[k]} fill="none" stroke="#E6E1D7" strokeWidth="0.8" />
-              ))}
-              <circle cx="180" cy="180" r="5" fill="#1F6B48" />
-              {chart.planets.map((p) => {
-                const k = p.key as PlanetKey;
-                const pt = polar(180, 180, ORBIT_RADII[k], p.longitude);
-                return (
-                  <g key={k}>
-                    <circle cx={pt.x} cy={pt.y} r="8" fill={PLANETS[k].color} stroke="#fff" strokeWidth="1" />
-                    <text x={pt.x} y={pt.y + 0.5} fontSize="5.5" fontWeight="700" textAnchor="middle" dominantBaseline="middle" fill="#fff">
-                      {isTa ? PLANETS[k].shortTa.slice(0, 2) : PLANETS[k].shortEn.slice(0, 2)}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-
-            <div className="flex-1 w-full space-y-2 text-xs">
-              <p className="font-semibold text-[#1B1A17]">
-                {isTa ? 'முக்கிய பலங்கள் & கவனம்' : 'Key Strengths & Watch Areas'}
-              </p>
-              <ul className="space-y-1 text-[#1F6B48]">
-                {(isTa ? report.strengthsTa : report.strengthsEn).map((s, i) => (
-                  <li key={i}>• {s}</li>
-                ))}
-              </ul>
-              <ul className="space-y-1 text-[#9E2A2B] pt-2">
-                {(isTa ? report.watchAreasTa : report.watchAreasEn).map((s, i) => (
-                  <li key={i}>• {s}</li>
-                ))}
-              </ul>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <MiniKatam title={isTa ? 'ராசி (D-1)' : 'Rasi (D-1)'} buckets={rasiBuckets} lagnaRasi={chart.lagna.rasiIndex} />
+            <MiniKatam title={isTa ? 'நவாம்சம் (D-9)' : 'Navamsa (D-9)'} buckets={navBuckets} lagnaRasi={chart.lagna.navamsaIndex} />
           </div>
+
+          <div className="grid grid-cols-6 sm:grid-cols-12 gap-1 pt-2">
+            {RASIS.map((r) => (
+              <div key={r.index} className="border border-[#E6E1D7] p-1.5 text-center bg-[#FAF9F6]">
+                <span className="block text-[9px] text-[#7B766C]">{isTa ? r.ta.slice(0, 3) : r.code}</span>
+                <span className="font-mono tabular-nums text-xs font-bold text-[#1B1A17]">
+                  {chart.ashtakavarga.totals[r.index]}
+                </span>
+              </div>
+            ))}
+          </div>
+          <PageFooter page={2} total={totalPages} name={chart.profile.name} />
+        </section>
+
+        {/* PAGE 3: PLANETARY TABLE & INSIGHTS 1-4 */}
+        <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-5 shadow-sm">
+          <SectionHead
+            title={isTa ? '03. கிரக நிலை அட்டவணை & முதன்மைக் கோள்கள்' : '03. Planetary Positions & Primary Insights'}
+            subtitle={isTa ? 'சூரியன், சந்திரன், செவ்வாய், புதன் ஜாதகப் பகுப்பாய்வு' : 'Sidereal positions, degrees, and deep dives for Sun, Moon, Mars & Mercury'}
+          />
 
           <table className="w-full text-xs border border-[#D3CCBE]">
             <thead>
@@ -299,84 +342,34 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
             </tbody>
           </table>
 
-          <div className="grid grid-cols-6 sm:grid-cols-12 gap-1 pt-2">
-            {RASIS.map((r) => (
-              <div key={r.index} className="border border-[#E6E1D7] p-1.5 text-center bg-[#FAF9F6]">
-                <span className="block text-[9px] text-[#7B766C]">{isTa ? r.ta.slice(0, 3) : r.code}</span>
-                <span className="font-mono tabular-nums text-xs font-bold text-[#1B1A17]">
-                  {chart.ashtakavarga.totals[r.index]}
-                </span>
-              </div>
-            ))}
-          </div>
-          <PageFooter page={2} total={5} name={chart.profile.name} />
-        </section>
-
-        {/* PAGE 3: YOGAS, DOSHAMS & PLANETS 1-4 */}
-        <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-5 shadow-sm">
-          <SectionHead
-            title={isTa ? '03. யோகங்கள், தோஷ ஆய்வு & கிரக பலன்கள் (பகுதி 1)' : '03. Classical Yogas & Planetary Insights (Part I)'}
-            subtitle={isTa ? 'சூரியன், சந்திரன், செவ்வாய், புதன் ஆகியவற்றின் விரிவான ஜோதிடப் பார்வை' : 'Detected Yogas, Dosham balance, and deep insights for Sun, Moon, Mars & Mercury'}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {report.yogas.map((y) => (
-              <div key={y.id} className="border border-[#DFD8CB] bg-[#FAF7F1] p-3.5">
-                <p className={`text-xs font-bold ${y.tone === 'auspicious' ? 'text-[#1F6B48]' : 'text-[#9A6719]'}`}>
-                  {isTa ? y.nameTa : y.nameEn}
-                </p>
-                <p className="text-[11px] text-[#5C5850] mt-1 leading-relaxed">{isTa ? y.descTa : y.descEn}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 text-xs border-y border-[#E6E1D7] py-3">
-            <div>
-              <span className="text-[#7B766C] block">{isTa ? 'செவ்வாய் தோஷம்' : 'Chevvai Dosham'}</span>
-              <strong className={chart.chevvaiDosham.hasDosham ? 'text-[#9E2A2B]' : 'text-[#1F6B48]'}>
-                {chart.chevvaiDosham.hasDosham ? (isTa ? 'உள்ளது' : 'Active') : isTa ? 'இல்லை / நிவர்த்தி' : 'Clear / Mitigated'}
-              </strong>
-            </div>
-            <div>
-              <span className="text-[#7B766C] block">{isTa ? 'நாகதோஷம்' : 'Nagadosham'}</span>
-              <strong className={chart.nagaDosham.hasDosham ? 'text-[#9A6719]' : 'text-[#1F6B48]'}>
-                {chart.nagaDosham.hasDosham ? (isTa ? 'அமைப்பு உண்டு' : 'Axis Present') : isTa ? 'இல்லை' : 'Clear'}
-              </strong>
-            </div>
-            <div>
-              <span className="text-[#7B766C] block">{isTa ? 'பாப சாம்யம்' : 'Papasamyam'}</span>
-              <strong className="font-mono tabular-nums">{chart.papasamyamPoints} pts</strong>
-            </div>
-          </div>
-
-          <div className="space-y-3.5">
+          <div className="space-y-3 pt-2">
             {report.planetInsights.slice(0, 4).map((ins) => (
               <InsightBlock key={ins.key} insight={ins} isTa={isTa} />
             ))}
           </div>
-          <PageFooter page={3} total={5} name={chart.profile.name} />
+          <PageFooter page={3} total={totalPages} name={chart.profile.name} />
         </section>
 
-        {/* PAGE 4: PLANETS 5-9 (JUPITER, VENUS, SATURN, RAHU, KETU) */}
+        {/* PAGE 4: PLANETS 5-9 (GURU, SUKRA, SANI, RAHU, KETU) */}
         <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-4 shadow-sm">
           <SectionHead
-            title={isTa ? '04. கிரக பலன்கள் & பரிகாரங்கள் (பகுதி 2)' : '04. Planetary Insights & Remedies (Part II)'}
-            subtitle={isTa ? 'குரு, சுக்கிரன், சனி, ராகு, கேது ஆகியவற்றின் விரிவான வழிகாட்டல்' : 'Individual astrologer analysis, practical guidance, beeja slokas & remedies'}
+            title={isTa ? '04. வெளி கிரகங்கள் & பரிகார வழிகாட்டல்' : '04. Outer Planets, Guidance & Remedies'}
+            subtitle={isTa ? 'குரு, சுக்கிரன், சனி, ராகு, கேது கிரகங்களின் பலன்கள்' : 'Detailed Jupiter, Venus, Saturn, Rahu & Ketu astrologer assessments'}
           />
 
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {report.planetInsights.slice(4).map((ins) => (
               <InsightBlock key={ins.key} insight={ins} isTa={isTa} />
             ))}
           </div>
-          <PageFooter page={4} total={5} name={chart.profile.name} />
+          <PageFooter page={4} total={totalPages} name={chart.profile.name} />
         </section>
 
         {/* PAGE 5: 80-YEAR VIMSOTTARI DASA TIMELINE */}
         <section className="pdf-page bg-white border border-[#D3CCBE] p-8 sm:p-10 space-y-5 shadow-sm">
           <SectionHead
-            title={isTa ? '05. 80 ஆண்டு விம்சோத்தரி தசா–புத்தி அட்டவணை' : '05. 80-Year Vimsottari Dasa Timeline'}
-            subtitle={isTa ? 'மகாதிசை, கால அளவு மற்றும் முக்கியப் பலன்கள்' : 'Sequential Mahadasa cycles sliced from birth with strength scores'}
+            title={isTa ? '05. 80 ஆண்டு விம்சோத்தரி தசா–புத்தி வரிசை' : '05. 80-Year Vimsottari Dasa Roadmap'}
+            subtitle={isTa ? 'மகாதிசை, கால அளவு மற்றும் மதிப்பெண்கள்' : 'Sequential Mahadasa periods with aspect scores and transit alignment'}
           />
 
           <table className="w-full text-xs border border-[#D3CCBE]">
@@ -393,10 +386,10 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
               {chart.mahadasas.map((md, idx) => {
                 const isNow = Date.now() >= md.start.getTime() && Date.now() <= md.end.getTime();
                 return (
-                  <tr key={idx} className={isNow ? 'bg-[#9E2A2B]/[0.06]' : ''}>
+                  <tr key={idx} className={isNow ? 'bg-[#1A73E8]/[0.06]' : ''}>
                     <td className="py-2 px-3 font-semibold">
                       {isTa ? `${PLANETS[md.lord].tamilName} திசை` : `${PLANETS[md.lord].en} Mahadasa`}
-                      {isNow && <span className="ml-1.5 text-[#9E2A2B]">{isTa ? '(நடப்பு)' : '(Current)'}</span>}
+                      {isNow && <span className="ml-1.5 text-[#1A73E8]">{isTa ? '(நடப்பு)' : '(Current)'}</span>}
                     </td>
                     <td className="py-2 px-2 font-mono tabular-nums">{fmtMY(md.start)}</td>
                     <td className="py-2 px-2 font-mono tabular-nums">{fmtMY(md.end)}</td>
@@ -416,14 +409,112 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
               {isTa ? report.activeTransitNoteTa : report.activeTransitNoteEn}
             </p>
           </div>
-
-          <p className="text-[11px] text-[#7B766C] leading-relaxed pt-4 border-t border-[#E6E1D7]">
-            {isTa
-              ? 'குறிப்பு: இந்த அறிக்கை பாரம்பரிய திருக்கணித/வாக்கிய ஜோதிடக் கணக்கீடுகளின் அடிப்படையில் வழிகாட்டலுக்காக உருவாக்கப்பட்டது. சுப காரியங்களுக்கு நேரில் அனுபவமுள்ள ஜோதிடரை ஆலோசிப்பது சிறந்தது.'
-              : 'Note: This report is prepared from classical sidereal astronomical calculations for reflective guidance and family reference. For major ceremonial muhurthams, consult your family astrologer.'}
-          </p>
-          <PageFooter page={5} total={5} name={chart.profile.name} />
+          <PageFooter page={5} total={totalPages} name={chart.profile.name} />
         </section>
+
+        {/* PAGES 6–10: ALL 50 LIFE QUESTIONS WITH 10-YEAR TIMELINE & PLANETARY EXPLANATION */}
+        {[0, 10, 20, 30, 40].map((startIdx, pageOffset) => {
+          const slice = top50Questions.slice(startIdx, startIdx + 10);
+          const pageNum = 6 + pageOffset;
+          const qStart = startIdx + 1;
+          const qEnd = Math.min(50, startIdx + 10);
+          return (
+            <section
+              key={pageNum}
+              className="pdf-page bg-white border border-[#D3CCBE] p-7 sm:p-9 space-y-4 shadow-sm"
+            >
+              <SectionHead
+                title={
+                  isTa
+                    ? `${String(pageNum).padStart(2, '0')}. முக்கிய கேள்விகள் (Q${qStart}–Q${qEnd}) — காலவரிசை & கிரக விளக்கம்`
+                    : `${String(pageNum).padStart(2, '0')}. Life Questions Q${qStart}–Q${qEnd} — Timeline & Planetary Explanation`
+                }
+                subtitle={
+                  isTa
+                    ? '2026–2035 Gantt காலக்கட்டம், துல்லிய கிரக நிலை, வீட்டு அதிபதி மற்றும் பரிகாரம்'
+                    : '2026–2035 activation timeline, exact planetary degree/house/D-9 basis, SAV bindus & remedy'
+                }
+              />
+
+              <div className="divide-y divide-[#E6E1D7] border border-[#D3CCBE]">
+                {slice.map((q) => {
+                  const scoreColor =
+                    q.score >= 74 ? '#137333' : q.score >= 58 ? '#B06000' : '#C5221F';
+                  return (
+                    <div key={q.id} className="p-3 space-y-1.5 bg-[#FFFEFC] break-inside-avoid">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-[11.5px] font-semibold text-[#1B1A17] leading-snug">
+                          <span className="font-mono tabular-nums text-[#1A73E8] mr-1">Q{q.id}.</span>
+                          {isTa ? q.questionTa : q.questionEn}
+                        </p>
+                        <span
+                          className="font-mono tabular-nums text-[11px] font-bold shrink-0"
+                          style={{ color: scoreColor }}
+                        >
+                          {q.score}/100 · {q.windowLabel}
+                        </span>
+                      </div>
+
+                      {/* Compact 10-Year Timeline Gantt Bar (2026–2035) */}
+                      <div className="grid grid-cols-5 gap-0.5 pt-0.5">
+                        {q.ganttSegments.map((seg, i) => {
+                          const bg =
+                            seg.phase === 'peak'
+                              ? '#137333'
+                              : seg.phase === 'favorable'
+                              ? '#1A73E8'
+                              : '#E37400';
+                          return (
+                            <div
+                              key={i}
+                              className="h-4 rounded-[2px] px-1 flex items-center justify-between text-[8.5px] font-mono tabular-nums text-white font-medium"
+                              style={{ backgroundColor: bg }}
+                            >
+                              <span>{seg.startYear}–{String(seg.endYear).slice(-2)}</span>
+                              <span>{seg.labelEn}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-[10.5px] text-[#1B1A17] leading-snug">
+                        {isTa ? q.answerTa : q.answerEn}
+                      </p>
+                      <p className="text-[10px] text-[#3C4043] leading-snug bg-[#F8F9FA] border border-[#E8EAED] px-2.5 py-1">
+                        <strong>{isTa ? 'கிரக விளக்கம்: ' : 'Planetary Explanation: '}</strong>
+                        {isTa ? q.planetaryExplanationTa : q.planetaryExplanationEn}
+                      </p>
+                      <p className="text-[10px] text-[#5C5850]">
+                        <strong className="text-[#137333]">{isTa ? 'பரிகாரம்: ' : 'Remedy: '}</strong>
+                        {isTa ? q.remedyTa : q.remedyEn}
+                        {' · '}
+                        <span className="text-[#7B766C]">{q.referencePortal}</span>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-[9.5px] text-[#5C5850] pt-1">
+                <span>Legend:</span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2 rounded-[1px] inline-block" style={{ backgroundColor: '#137333' }} />
+                  Peak Activation
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2 rounded-[1px] inline-block" style={{ backgroundColor: '#1A73E8' }} />
+                  Favorable Progress
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2 rounded-[1px] inline-block" style={{ backgroundColor: '#E37400' }} />
+                  Caution / Remedy
+                </span>
+              </div>
+
+              <PageFooter page={pageNum} total={totalPages} name={chart.profile.name} />
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -431,9 +522,9 @@ export function BirthChartPdfBook({ chart, lang, onClose }: BirthChartPdfBookPro
 
 function SectionHead({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="border-b border-[#8E7B60]/50 pb-3">
+    <div className="border-b border-[#1A73E8]/40 pb-3">
       <h2 className="font-display text-xl font-bold text-[#1B1A17]">{title}</h2>
-      <p className="text-xs text-[#7B766C] mt-0.5">{subtitle}</p>
+      <p className="text-xs text-[#5F6368] mt-0.5">{subtitle}</p>
     </div>
   );
 }
@@ -441,7 +532,7 @@ function SectionHead({ title, subtitle }: { title: string; subtitle: string }) {
 function InfoLine({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="border-b border-dotted border-[#DFD8CB] pb-1">
-      <span className="text-[10px] text-[#7B766C] block">{label}</span>
+      <span className="text-[10px] text-[#5F6368] block">{label}</span>
       <span className={`font-semibold text-[#1B1A17] ${mono ? 'font-mono tabular-nums' : ''}`}>{value}</span>
     </div>
   );
@@ -457,12 +548,12 @@ function MiniKatam({
   lagnaRasi: number;
 }) {
   return (
-    <div className="grid grid-cols-4 grid-rows-4 aspect-square border-2 border-[#7A664C] bg-[#FFFEFC]">
+    <div className="grid grid-cols-4 grid-rows-4 aspect-square border-2 border-[#1A73E8]/60 bg-[#FFFEFC]">
       {SOUTH_INDIAN_GRID.map((cell, idx) => {
         if (cell.rasiIndex === null) {
           if (cell.row === 1 && cell.col === 1) {
             return (
-              <div key="c" className="col-span-2 row-span-2 flex items-center justify-center border border-[#7A664C]/40 bg-[#FAF7F1] text-sm font-bold text-[#9E2A2B]">
+              <div key="c" className="col-span-2 row-span-2 flex items-center justify-center border border-[#1A73E8]/40 bg-[#F8F9FA] text-sm font-bold text-[#1A73E8]">
                 {title}
               </div>
             );
@@ -472,16 +563,16 @@ function MiniKatam({
         const items = buckets.get(cell.rasiIndex) || [];
         const isLag = cell.rasiIndex === lagnaRasi;
         return (
-          <div key={idx} className={`relative border border-[#8E7B60]/60 p-1 flex flex-wrap content-center gap-x-1 ${isLag ? 'bg-[#9E2A2B]/[0.04]' : ''}`}>
+          <div key={idx} className={`relative border border-[#DADCE0] p-1 flex flex-wrap content-center gap-x-1 ${isLag ? 'bg-[#1A73E8]/[0.05]' : ''}`}>
             {isLag && (
-              <svg className="absolute top-0 left-0 w-3 h-3 text-[#9E2A2B]" viewBox="0 0 12 12">
+              <svg className="absolute top-0 left-0 w-3 h-3 text-[#1A73E8]" viewBox="0 0 12 12">
                 <line x1="0" y1="9" x2="9" y2="0" stroke="currentColor" strokeWidth="1.2" />
               </svg>
             )}
             {items.map((it, i) => (
               <span key={i} className="text-[10px] font-bold leading-tight" style={{ color: it.color }}>
                 {it.label}
-                {it.suffix && <span className="text-[8px] font-normal text-[#9E2A2B]">{it.suffix}</span>}
+                {it.suffix && <span className="text-[8px] font-normal text-[#C5221F]">{it.suffix}</span>}
               </span>
             ))}
           </div>
@@ -494,13 +585,13 @@ function MiniKatam({
 function InsightBlock({ insight, isTa }: { insight: ReturnType<typeof generateAstrologerReport>['planetInsights'][number]; isTa: boolean }) {
   const meta = PLANETS[insight.key];
   return (
-    <div className="border border-[#E6E1D7] p-3.5 bg-[#FFFEFC] space-y-1.5">
+    <div className="border border-[#DADCE0] p-3.5 bg-[#FFFEFC] space-y-1.5 rounded-lg">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold" style={{ color: meta.color }}>
             {isTa ? meta.tamilName : meta.en}
           </span>
-          <span className="text-[11px] text-[#7B766C]">
+          <span className="text-[11px] text-[#5F6368]">
             · {isTa ? insight.functionalRoleTa : insight.functionalRoleEn}
           </span>
         </div>
@@ -513,7 +604,7 @@ function InsightBlock({ insight, isTa }: { insight: ReturnType<typeof generateAs
         <strong>{isTa ? 'வழிகாட்டல்: ' : 'Guidance: '}</strong>
         {isTa ? insight.guidanceTa : insight.guidanceEn}
       </p>
-      <p className="text-[11px] text-[#7B766C]">
+      <p className="text-[11px] text-[#5F6368]">
         <strong>{isTa ? 'பரிகாரம்: ' : 'Remedy: '}</strong>
         {isTa ? `${insight.remedyTa} (${insight.templeTa})` : `${insight.remedyEn} (${insight.templeEn})`}
         {' · '}
@@ -525,7 +616,7 @@ function InsightBlock({ insight, isTa }: { insight: ReturnType<typeof generateAs
 
 function PageFooter({ page, total, name }: { page: number; total: number; name: string }) {
   return (
-    <div className="pt-4 mt-4 border-t border-[#EFECE4] flex items-center justify-between text-[10px] text-[#7B766C]">
+    <div className="pt-4 mt-4 border-t border-[#E8EAED] flex items-center justify-between text-[10px] text-[#5F6368]">
       <span>Velayutham Astro · {name}</span>
       <span className="font-mono tabular-nums">Page {page} of {total}</span>
     </div>
